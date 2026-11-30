@@ -10,13 +10,13 @@ using Unity.Entities;
 namespace ApartmentPlan {
 public partial class PlanSystem {
  internal int SelectedPlan=-1,EditingPlan=-1,HoverPlan=-1;
- const int MaxEditBytes=2000000;
+
  internal StoredPlan SelectedStored=>Saved.Find(p=>p.Info.Number==SelectedPlan);
  byte[] CaptureEdit(){
   var settings=new Dictionary<string,object>();foreach(var p in typeof(Settings).GetProperties(BindingFlags.Public|BindingFlags.Instance|BindingFlags.DeclaredOnly))
    if(p.Name!="DebugLogging"&&p.CanRead&&p.CanWrite&&(p.PropertyType.IsPrimitive||p.Name=="VillaMainNetwork"||p.Name=="MainNetwork"||p.Name=="AisleNetwork"||p.Name=="WalkNetwork"||p.Name=="TreeSpeciesJson"||p.Name.StartsWith("Tower",StringComparison.Ordinal)))settings[p.Name]=p.GetValue(Mod.Options);
   var data=new PlanEditData{VillaConnections=VillaConnections,Boundary=Boundary,Entrances=Entrances,Zones=Zones,Ramps=Ramps,Roads=Roads,Draft=Draft,Selected=Selected.ToArray(),Elevation=Elevation,NativeCommitted=NativeCommitted,Settings=settings};
-  var bytes=PlanEditCodec.Encode(data);if(bytes.Length>MaxEditBytes)throw new InvalidOperationException("Plan edit data exceeds budget");return bytes;
+  var bytes=PlanEditCodec.Encode(data);PlanArchive.CheckSize(bytes.Length);return bytes;
  }
  PlanEditData ReadEdit(Entity e){
   if(!EntityManager.HasBuffer<PlanEditByte>(e))return null;
@@ -25,7 +25,7 @@ public partial class PlanSystem {
    PlanEditData d;
    if(b.Length>0&&b[0].Value==PlanArchive.Tag)d=PlanArchive.Read(i=>b[i].Value,b.Length);
    else{
-    if(b.Length>MaxEditBytes)return null;
+    if(b.Length>PlanArchive.Limit)return null;
     var bytes=new byte[b.Length];
     for(int i=0;i<b.Length;i++){int value=b[i].Value;if(value<0||value>255)return null;bytes[i]=(byte)value;}
     d=PlanEditCodec.Decode(bytes);

@@ -43,7 +43,7 @@ public partial class PlanSystem {
   var edit=ReadEdit(stored.Entity);var pending=PlanEditCodec.Decode(CaptureEdit());pending.NativeCommitted=false;pending.Name=edit.Name;edit.Pending=pending;
   WriteCompoundEdit(stored,edit);if(notify)Status="AP.CompoundPendingSaved";Revision++;return true;
  }
- void WriteCompoundEdit(StoredPlan stored,PlanEditData edit){var bytes=PlanEditCodec.Encode(edit);if(bytes.Length>MaxEditBytes)throw new InvalidOperationException("Compound edit exceeds save budget");WriteArchive(stored.Entity,PlanArchive.Encode(edit,bytes));stored.Edit=edit;RebuildPickIndex();}
+ void WriteCompoundEdit(StoredPlan stored,PlanEditData edit){var bytes=PlanEditCodec.Encode(edit);WriteArchive(stored.Entity,PlanArchive.Encode(edit,bytes));stored.Edit=edit;RebuildPickIndex();}
  bool PrepareCompoundAdditions(){
   if(!CompoundEditing)return true;
   if(CompoundApplying){Status="AP.NativeChecking";return false;}
@@ -52,7 +52,7 @@ public partial class PlanSystem {
   CompoundAdditions.Filter(next,applied);
   if(!next.Parcels.Any(p=>p.Kind==0||p.Kind==2&&p.ParkingSpaces>0)&&next.AdditionCourses.Count==0){Status="AP.NoCompoundAdditions";Revision++;return false;}
   var check=PlanEditCodec.Decode(CaptureEdit());check.AppliedPlans=applied.Concat(new[]{next}).ToList();check.NativeCommitted=true;
-  if(PlanEditCodec.Encode(check).Length>MaxEditBytes){Status="AP.AdditionSaveLimit";Revision++;return false;}
+  PlanArchive.CheckSize(PlanEditCodec.Encode(check).Length);
   compoundFullDraft=Draft;Draft=next;treePlan=null;treeKey=null;RenderDraft();return true;
  }
  void RestoreCompoundDraft(){if(compoundFullDraft==null)return;Draft=compoundFullDraft;compoundFullDraft=null;NativeCommitted=false;treePlan=null;treeKey=null;RenderDraft();Revision++;}

@@ -1,3 +1,15 @@
+# 0.1.182
+
+## 한국어
+
+- 건물과 내부 도로가 많은 단지에서 설계도가 커져 ‘건설 전 확인’이 멈추는 경우를 줄였습니다. 설계도 한 장에 저장할 수 있는 용량을 압축 전 2MB에서 5.12MB로 늘렸습니다. 일반 저장과 증축에도 적용됩니다.
+- 새 한도를 넘으면 화면에 현재 설계도의 크기와 허용 용량이 함께 표시됩니다. 이 경우 부지를 두 개 이상의 설계도로 나눠 저장하세요. 도시당 저장 개수는 기존과 같은 256개입니다.
+
+## English
+
+- Large compounds with many buildings and internal roads could exceed the save limit and stop at the pre-construction check. Each plan can now hold 5.12 MB of data before compression, up from 2 MB. The higher limit also applies when saving a plan or adding to an existing compound.
+- If a plan exceeds the new limit, the message shows its size and the allowed size. Split the site into two or more plans to save it. You can still keep up to 256 plans per city.
+
 # 0.1.181
 
 ## 한국어

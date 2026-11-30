@@ -36,7 +36,10 @@ public sealed class PlanEditSummary {
 // The negative version tag cannot be a legacy JSON byte. Pack four octets per
 // existing ECS buffer word, preserving the registered city component layout.
 public static class PlanArchive {
- public const int Tag=-180,Limit=2000000;
+ public const int Tag=-180,Limit=5_120_000;
+ public static void CheckSize(int bytes){
+  if(bytes>Limit)throw new PlanLimitException("AP.LimitEditBytes",bytes,Limit);
+ }
  static int Words(int bytes)=>(bytes+3)/4;
  static void Pack(int[] words,int start,byte[] bytes){
   for(int i=0;i<bytes.Length;i++)words[start+i/4]|=bytes[i]<<((i%4)*8);
@@ -50,7 +53,7 @@ public static class PlanArchive {
   return bytes;
  }
  public static int[] Encode(PlanEditData data,byte[] json){
-  if(json.Length>Limit)throw new InvalidOperationException("Plan edit data exceeds budget");
+  CheckSize(json.Length);
   var header=Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(PlanEditSummary.From(data),PlanEditCodec.Settings));
   byte[] compressed;
   using(var output=new System.IO.MemoryStream()){

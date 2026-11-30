@@ -96,6 +96,7 @@ add("AP.Villa.NoConnection","An approved road connection cannot be reached. Revi
 add("AP.LimitParcels","Plan shape limit: requested {current}, maximum {maximum}. Reduce the site size.","단일 계획 표시 한도: 생성 {current}개 / 최대 {maximum}개. 구역 크기를 줄이세요.");
 add("AP.LimitParcelsTrimmed","Plan shape limit: generated {current}, maximum {maximum}. Some grass shapes were omitted.","단일 계획 표시 한도: 생성 {current}개 / 최대 {maximum}개. 일부 잔디 표시를 생략했습니다.");
 add("AP.CleanupOffer","Many shapes are saved. Review unused plans","저장된 도형이 많습니다 · 미사용 계획 정리");
+add("AP.LimitEditBytes","Plan data before compression: {current} bytes (limit {maximum}). Split the site into smaller plans.","계획도 저장 용량 초과. 압축 전 {current}바이트 / 한도 {maximum}바이트. 구역을 나눠 저장하세요.");
 add("AP.LimitSinglePlanShapes","This plan alone contains {current} shapes. Reduce its size or split it into smaller plans (maximum {maximum} each).","이 계획 하나에 도형이 {current}개 있습니다. 구역을 줄이거나 계획을 나누세요(계획당 최대 {maximum}개).");
 add("AP.LimitTotalShapes","Total saved shape limit: {current} including this plan / maximum {maximum}. Remove unused saved plans.","전체 저장 표시 한도: 이번 계획 포함 {current}개 / 최대 {maximum}개. 불필요한 저장 계획을 삭제하세요.");
 add("AP.LimitSavedPlans","Saved plan limit: {current} including this plan / maximum {maximum}. No unbuilt plans are available for automatic cleanup.","저장 계획 한도: 이번 계획 포함 {current}개 / 최대 {maximum}개. 자동 정리할 미건설 계획이 없습니다.");
@@ -528,13 +529,3 @@ add('AP.finishEntrances','Review layout','배치 확인');
 add('AP.nativePreview','Review before building','건설 전 확인');
 add('AP.Option.MainParkingSetback','Road to buildings and parking (m)','도로와 건물·주차면 사이 거리 (m)');
 for(const [name,data]of [['en-US',en],['ko-KR',ko]])fs.writeFileSync(path.join(root,'lang',name+'.json'),JSON.stringify(data,null,2));
-
-
-
-
-
-
-
-
-
-

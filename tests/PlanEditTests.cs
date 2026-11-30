@@ -26,6 +26,14 @@ static class PlanEditTests {
   var header=PlanArchive.Header(i=>archive[i],archive.Length);
   Check(header.NativeCommitted&&header.Exclusions.Count==1&&header.Parking==plan.Parcels.Sum(r=>r.ParkingSpaces),"archive header selection, ownership and parking");
   Check(PlanEditCodec.Encode(restored).SequenceEqual(PlanEditCodec.Encode(PlanArchive.Read(i=>archive[i],archive.Length))),"lossless legacy to gzip roundtrip");
+  var large=PlanEditCodec.Decode(encoded);large.Draft.Diagnostics="";
+  int padding=5_120_000-PlanEditCodec.Encode(large).Length;
+  large.Draft.Diagnostics=new string('x',padding);
+  var exact=PlanEditCodec.Encode(large);
+  var maxArchive=PlanArchive.Encode(large,exact);
+  Check(exact.Length==5_120_000&&PlanArchive.Read(i=>maxArchive[i],maxArchive.Length).Draft.Diagnostics.Length==padding,"5,120,000-byte plan saves and reloads");
+  try{PlanArchive.Encode(large,new byte[5_120_001]);throw new Exception("Oversize archive accepted");}
+  catch(PlanLimitException limit){Check(limit.Status=="AP.LimitEditBytes"&&limit.Current==5_120_001&&limit.Maximum==5_120_000,"oversize report preserves actual and allowed byte counts");}
   var damaged=(int[])archive.Clone();damaged[3]=PlanArchive.Limit+1;
   try{PlanArchive.Read(i=>damaged[i],damaged.Length);throw new Exception("Corrupt size accepted");}catch(System.IO.InvalidDataException){}
   var compound=PlanEditCodec.Decode(encoded);compound.Pending=restored;compound.AppliedPlans=new List<Plan>{plan,restored.Draft};
