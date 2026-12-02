@@ -88,7 +88,7 @@ public partial class ConstructionTool {
  bool AdvanceLandscapePreview(){
   if(previewRefreshAt<=0)return false;
   if(UnityEngine.Time.realtimeSinceStartupAsDouble<previewRefreshAt)return true;
-  previewRefreshAt=0;Plans.Request("nativeSaveLandscape",Plans.EditingPlan.ToString());ClearDefinitions();applyMode=ApplyMode.Clear;
+  previewRefreshAt=0;ClearDefinitions();applyMode=ApplyMode.Clear;
   submitted=false;frame=0;attachmentPass=0;surfacePass=0;applyRequested=false;Valid=false;Metrics.Clear();Notice="";
   expectedPavement.Clear();appliedPavement.Clear();pavementPrefab=Entity.Null;
   expectedTrees.Clear();appliedTrees.Clear();expected.Clear();expectedBays.Clear();bayDefinitions.Clear();appliedBuildings.Clear();appliedBays.Clear();OwnedEntities.Clear();

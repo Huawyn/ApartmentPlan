@@ -1,3 +1,19 @@
+# 0.1.187
+
+## 한국어
+
+- Apartment Plan을 22개 언어로 사용할 수 있습니다. 게임과 다른 언어로 쓰고 싶다면 설정에서 Apartment Plan의 ‘모드 언어’를 바꿔 주세요. 아랍어와 우르두어는 오른쪽에서 왼쪽으로 읽을 수 있습니다.
+- 이제 계획도를 저장하지 않고 바로 건설할 수 있습니다. 보관하고 싶은 단지만 건설 후 단지 상세에서 ‘계획도 저장’을 누르세요. 도시당 256개 한도는 직접 저장한 계획도에만 적용됩니다. 기존 도시의 계획도는 그대로 열 수 있고, 저장하지 않은 단지도 나중에 수정하거나 철거할 수 있습니다.
+- 단지를 선택하면 게임 기본 정보 패널과 같은 형태로 상세 화면이 열립니다. ‘단지 편집’과 ‘계획도 저장’은 나란히, ‘단지 전체 삭제’는 아래쪽에 빨간 버튼으로 표시됩니다.
+- 외부 시설을 연결하지 않은 단지를 철거할 때도 다른 시설이 삭제될 수 있다는 경고가 뜨던 경우를 줄였습니다. 철거 확인은 실제로 제거할 대상을 기준으로 합니다.
+
+## English
+
+- Apartment Plan now supports 22 languages. To use a different language from the game, open Apartment Plan in Options and choose **Mod language** under **Display**. Arabic and Urdu panels read from right to left.
+- You can build straight from the preview. To keep a plan in your library, select the finished compound and choose **Save plan**. Only plans you save yourself count toward the 256-plan limit per city. Plans in existing cities remain available, and you can still edit or demolish a compound even if you never added its plan to the library.
+- Selecting a compound opens a details panel styled like the game’s info panels. **Edit compound** and **Save plan** sit side by side. The red **Delete entire complex** button sits below them.
+- Demolishing an isolated compound is less likely to trigger a warning about removing nearby facilities. The confirmation now checks which objects will actually be removed.
+
 # 0.1.182
 
 ## 한국어

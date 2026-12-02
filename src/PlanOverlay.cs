@@ -33,7 +33,7 @@ public partial class PlanOverlay:GameSystemBase {
   var construction=World.GetExistingSystemManaged<ConstructionTool>();bool warnings=construction?.ShowWarnings==true;
   if(!warnings&&s.Preview.Count==0&&(!o.ShowSaved||s.Saved.Count==0)&&(!s.Open||s.Boundary.Count==0))return;
   bool drawDraft=s.Open&&(!s.NativeCommitted||s.Mode=="edit")&&World.GetExistingSystemManaged<Game.Tools.ToolSystem>()?.activeTool is PlanTool&&s.Draft!=null&&s.Preview.Count>0&&(s.EditingPlan<0||s.Draft.Parcels.Exists(r=>r.Kind==0));
-  visiblePlans.Clear();foreach(var stored in s.Saved){bool editing=s.Open&&stored.Info.Number==s.EditingPlan;if(stored.Hidden&&!editing)continue;if((!o.ShowSaved&&!editing)||(editing&&drawDraft))continue;if(!s.IsBuilt(stored)||stored.Info.Number==s.HoverPlan||stored.Info.Number==s.SelectedPlan)visiblePlans.Add(stored);}
+  visiblePlans.Clear();foreach(var stored in s.Saved){bool editing=s.Open&&stored.Info.Number==s.EditingPlan;if(stored.LibraryState==PlanLibraryState.Removed&&!editing)continue;if((!o.ShowSaved&&!editing)||(editing&&drawDraft))continue;if(!s.IsBuilt(stored)||stored.Info.Number==s.HoverPlan||stored.Info.Number==s.SelectedPlan)visiblePlans.Add(stored);}
   if(!drawDraft&&visiblePlans.Count==0&&!warnings&&!(s.Open&&s.Mode=="road"))return;
   var strings=o.Colors;string key=string.Join("|",strings);if(key!=palette){palette=key;for(int i=0;i<colors.Length;i++)if(!ColorUtility.TryParseHtmlString(strings[i],out colors[i]))colors[i]=Color.white;colors[7]=Color.white;}
   var camera=Camera.main;hasCamera=camera!=null;if(hasCamera){cameraPosition=camera.transform.position;cameraForward=camera.transform.forward;orthographic=camera.orthographic;

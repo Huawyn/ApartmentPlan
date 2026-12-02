@@ -14,6 +14,21 @@ static class SetbackTests {
   Check(!PlanDeletionPolicy.Allowed(true,false,false,false,false,false,false,false),"empty deletion");
   var forced=PlanDeletionPolicy.ForceTargets(new[]{1,2,3,4,5,1},new HashSet<int>{1,2,3,4},new HashSet<int>{2},e=>e!=3).ToArray();
   Check(forced.SequenceEqual(new[]{1,4}),"force deletion excludes other ownership, missing entities, foreign roots and duplicates");
+  // The reported preview contained 106 foreign originals (2 edges, 7 nodes, 97 other).
+  // Include all of them in the requested set to exercise the actual commit filter.
+  var requested=Enumerable.Range(100,106).Concat(new[]{1,2,3,4,5,6,7,8,9,1}).ToArray();
+  var liveOwned=new HashSet<int>{1,2,3,4,5,6,7,8};
+  var other=new HashSet<int>{5};
+  var verified=new HashSet<int>{1,5};
+  var links=new Dictionary<int,int[]>{{2,new[]{1}},{3,new[]{1,100}},{6,new[]{1,5}}};
+  List<int> Scope()=>PlanDeletionPolicy.CompoundTargets(requested,liveOwned,other,verified,
+   e=>e==1||e==4||e==5||e==100||e==101,links.ContainsKey,(node,edges)=>links[node].All(edges.Contains));
+  Check(Scope().SequenceEqual(new[]{1,2,7,8}),"foreign preview, shared nodes, shared and unverified roads excluded");
+  other.Add(1);liveOwned.Remove(8);
+  Check(Scope().SequenceEqual(new[]{7}),"ownership and junction changes during confirmation rechecked");
+  liveOwned.Clear();
+  Check(Scope().Count==0,"empty ownership never sweeps the preview");
+  Console.WriteLine("PASS direct demolition with 106 unrelated preview originals, changed ownership, shared junctions and empty scope");
   Console.WriteLine("PASS deletion safety and visible target policy");
  }
  public static void Run(){

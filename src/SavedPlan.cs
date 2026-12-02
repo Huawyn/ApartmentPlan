@@ -3,8 +3,14 @@ using Unity.Entities;
 using Unity.Mathematics;
 namespace ApartmentPlan {
 // Keeps compound ownership/edit metadata while removing its saved-list entry.
+// Missing component: preserve an existing city's visible list. Its old save intent is unknown.
+public enum PlanLibraryState { Legacy=-1, Saved=0, Removed=1, Unlisted=2 }
 public struct PlanListState:IComponentData,ISerializable {
  public int Hidden;
+ public static bool HasSlot(System.Collections.Generic.IEnumerable<PlanLibraryState> records,out int used){
+  used=System.Linq.Enumerable.Count(records,state=>state==PlanLibraryState.Saved);
+  return used<PlanLimits.SavedPlans;
+ }
  public void Serialize<T>(T w) where T:IWriter{w.Write(Hidden);}
  public void Deserialize<T>(T r) where T:IReader{r.Read(out Hidden);}
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Game.Common;
 using Unity.Entities;
@@ -7,10 +7,13 @@ public partial class ConstructionTool {
  // Stage 0 is a reversible roads-only preview. Only the user's Apply enters stage 1.
  int villaStage,roadWaitFrames,roadStableFrames,roadSignature=-1;
  readonly List<Entity> stagedRoads=new List<Entity>();
- void CheckpointRoads(){
-  var s=Plans;var stored=s?.Saved.Find(p=>p.Info.Number==s.EditingPlan);if(stored==null)throw new InvalidOperationException("Road stage has no saved plan");
+ void CheckpointConstruction(){
+  var s=Plans;var stored=s?.Saved.Find(p=>p.Info.Number==s.EditingPlan);if(stored==null)throw new InvalidOperationException("Missing compound record before Apply");
   if(!EntityManager.HasBuffer<PlanOwnedEntity>(stored.Entity))EntityManager.AddBuffer<PlanOwnedEntity>(stored.Entity);
-  var owned=EntityManager.GetBuffer<PlanOwnedEntity>(stored.Entity);owned.Clear();foreach(var e in stagedRoads)owned.Add(new PlanOwnedEntity{Entity=e});
+  var owned=EntityManager.GetBuffer<PlanOwnedEntity>(stored.Entity);
+  var known=new HashSet<Entity>();
+  if(s.CompoundApplying){foreach(var item in owned)known.Add(item.Entity);}else owned.Clear();
+  foreach(var e in OwnedEntities)if(known.Add(e))owned.Add(new PlanOwnedEntity{Entity=e});
   SaveVerifiedRoads(stored.Entity);
   if(!EntityManager.HasComponent<PlanConstructionState>(stored.Entity))EntityManager.AddComponent<PlanConstructionState>(stored.Entity);
   EntityManager.SetComponentData(stored.Entity,new PlanConstructionState{Applied=1});s.NativeCommitted=true;s.Revision++;

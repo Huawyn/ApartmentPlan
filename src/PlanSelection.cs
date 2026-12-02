@@ -37,10 +37,10 @@ public partial class PlanSelection:GameSystemBase {
  protected override void OnUpdate(){
   var s=World.GetExistingSystemManaged<PlanSystem>();if(s==null||!s.Ready)return;s.HoverPlan=-1;
   var input=Game.Input.InputManager.instance;
-  if(Mod.Options==null||!Mod.Options.ShowSaved||s.Focused||input.mouseOverUI||input.overlayActive||input.hasInputFieldFocus||!Application.isFocused||Mouse.current==null||!(World.GetExistingSystemManaged<ToolSystem>()?.activeTool is DefaultToolSystem)){pressPlan=-2;return;}
+  if(Mod.Options==null||s.Focused||input.mouseOverUI||input.overlayActive||input.hasInputFieldFocus||!Application.isFocused||Mouse.current==null||!(World.GetExistingSystemManaged<ToolSystem>()?.activeTool is DefaultToolSystem)){pressPlan=-2;return;}
   var camera=World.GetExistingSystemManaged<CameraUpdateSystem>()?.activeCamera;if(camera==null)return;
   var ray=camera.ScreenPointToRay(Mouse.current.position.ReadValue());double smallest=double.MaxValue;
-  foreach(int index in s.NearbyPlans(ray,Mod.Options.ViewDistance)){var plan=s.Saved[index];if(plan.Shapes.Count==0||plan.Info.Number==s.EditingPlan&&s.Open)continue;
+  foreach(int index in s.NearbyPlans(ray,Mod.Options.ViewDistance)){var plan=s.Saved[index];if(!Mod.Options.ShowSaved&&!s.IsBuilt(plan)||plan.Shapes.Count==0||plan.Info.Number==s.EditingPlan&&s.Open)continue;
    float height=plan.Shapes[0].A.y;if(!new Plane(Vector3.up,new Vector3(0,height,0)).Raycast(ray,out float distance)||distance>Mod.Options.ViewDistance)continue;
    // Follow the terrain-projected overlay on ordinary slopes rather than
    // keeping the original flat drafting elevation for the selection hit.

@@ -9,9 +9,9 @@ import snapZoneGrid from './icons/native-snap/ZoneGrid.svg';
 import './panel-layout.js';
 import React from 'react';
 import {orderNetworks,roadWidthLabel,NetworkFilter} from './network-list';
-import {ModRegistrar} from 'cs2/modding';
+import {getModule,ModRegistrar} from 'cs2/modding';
 import {bindValue,useValue,trigger} from 'cs2/api';
-import {Button,FloatingButton,Tooltip,Scrollable} from 'cs2/ui';
+import {Button,FloatingButton,Tooltip,Scrollable,PanelSection,PanelSectionRow} from 'cs2/ui';
 import {useLocalization} from 'cs2/l10n';
 import styles from './plan.module.css';
 import icon from './plan.svg';
@@ -35,13 +35,13 @@ function NameLabels(){
  const labels=React.useMemo<NameLabel[]>(()=>{try{return JSON.parse(raw)||[]}catch{return []}},[raw]);
  const editable=labels.some(label=>label.editable);
  React.useEffect(()=>()=>trigger('ApartmentPlan','focus',false),[editable]);
- return <div className={styles.nameLayer}>{labels.map((label,i)=><div key={i} className={styles.nameLabel} role={label.editable?'button':undefined} style={{left:label.x*100+'%',top:label.y*100+'%',fontSize:label.size*100+'vh',transform:'translate(-50%,-50%) scale('+(label.scale??1)+')',pointerEvents:label.editable?'auto':'none'}} onMouseEnter={()=>{if(label.editable)trigger('ApartmentPlan','focus',true)}} onMouseLeave={()=>{if(label.editable)trigger('ApartmentPlan','focus',false)}} onClick={e=>{if(label.editable){e.stopPropagation();command('pickLabel',label.token+'|'+label.index)}}}>{label.text.split('\n').map((line,n)=><span key={n}>{line}</span>)}</div>)}</div>;
+ return <div className={styles.nameLayer}>{labels.map((label,i)=><div key={i} className={styles.nameLabel} dir="auto" role={label.editable?'button':undefined} style={{left:label.x*100+'%',top:label.y*100+'%',fontSize:label.size*100+'vh',transform:'translate(-50%,-50%) scale('+(label.scale??1)+')',pointerEvents:label.editable?'auto':'none'}} onMouseEnter={()=>{if(label.editable)trigger('ApartmentPlan','focus',true)}} onMouseLeave={()=>{if(label.editable)trigger('ApartmentPlan','focus',false)}} onClick={e=>{if(label.editable){e.stopPropagation();command('pickLabel',label.token+'|'+label.index)}}}>{label.text.split('\n').map((line,n)=><span key={n}>{line}</span>)}</div>)}</div>;
 }
 const command=(c:string,v='')=>{trace('command.send',c+' value='+v.slice(0,500));trigger('ApartmentPlan','command',c,v)};
 type Asset={Subscribed?:boolean;Id:string;Name:string;NameKey?:string;Icon:string;Width:number;Depth:number;GeometryWidth?:number;GeometryDepth?:number;Height:number;Footprint:number;Homes:number};
-type Stored={cleanupShapes?:number;name?:string;canDelete?:boolean;deleteReason?:string;parked?:number|null;occupiedHomes?:number|null;parkingCapacity?:number|null;homeCapacity?:number|null;owned?:number;built?:boolean;id:number;area:number;far:number;homes:number;buildings:number;parking:number|null;editable:boolean;legacy:boolean};
+type Stored={listed?:boolean;name?:string;canDelete?:boolean;deleteReason?:string;parked?:number|null;occupiedHomes?:number|null;parkingCapacity?:number|null;homeCapacity?:number|null;owned?:number;built?:boolean;id:number;area:number;far:number;homes:number;buildings:number;parking:number|null;editable:boolean;legacy:boolean};
 type Landscape={placement?:number;count?:number;locked?:boolean;open:boolean;trees:{Id:string;Name:string;NameKey?:string;Icon:string}[];selected:string[];enabled:boolean;ages:number;density:number;grassAvailable:boolean;grass:boolean;grassStatus:string};
-type State={boundaryValid?:boolean;canReviewLayout?:boolean;canRedo?:boolean;hasDraft?:boolean;canForceBuilding?:boolean;buildingEditor?:{x:number;y:number;current:string};recentNetworks?:string;autoCalculate?:boolean;layoutOutdated?:boolean;generateSurfaceParking?:boolean;parkingInOpenSpace?:boolean;compoundEditing?:boolean;canForceDemolition?:boolean;canDeleteAllPlans?:boolean;layoutReasons?:Record<string,number>;migration?:{plan:number;count:number;skipped:number;applied:number;status:string};fillRadius?:number;canFill?:boolean;recentBuildingAssets?:string;entranceClose?:boolean;tower?:{rules?:{id:string;value:number;defaultValue:number;min:number;max:number;step:number}[];parking:string;surface:string;entranceSurface:string;paving:boolean;facility:boolean;turn:number;surfaces:{Id:string;NameKey?:string}[]};villaCentralRoad?:boolean;villaExistingRoadsOnly?:boolean;villaRoadDensity?:number;villaFollowBoundary?:boolean;planMode?:number;villaMesh?:boolean;villaGap?:number;villaReduction?:number;villaMainSpacing?:number;villaRows?:number;villaMaxBuildings?:number;villaBoundary?:number;villaSetback?:number;villaConnectionDistance?:number;villaConnections?:{Side:number;Junction:boolean;Disabled:boolean}[];limit?:{current:number;maximum:number};grassSurfaces?:boolean;nativeProgress?:number;nativeBusy?:boolean;buildingPattern?:number;mainTJunctions?:boolean;statusError?:boolean;diagnosticCopyState?:number;diagnosticShareStatus?:string;diagnosticShareBusy?:boolean;catalogLoading?:boolean;catalogCount?:number;lotTiles?:boolean;surfaceRadius?:number;landscape?:Landscape;canDelete?:boolean;deleteReason?:string;mainSetback?:number;boundaryMargin?:number;calculating?:boolean;population?:number|null;householdAverage?:number;pendingRoads?:number;roadCurved?:boolean;roadPoints?:number;roads?:number;nativeDemolition?:boolean;inspector?:Stored;editingPlan?:number;curveLength?:number;curveRadius?:number;decalGap?:number;lineOverlap?:number;parkingPitch?:number;parkingGreen?:boolean;parkingGreenWidth?:number;networks?:{Id:string;Name?:string;RoadBuilder?:boolean;Builtin?:boolean;Icon?:string;Width:number;Path:boolean;Car:boolean;Walk:boolean;BuildingAccess:boolean;Internal:boolean}[];mainNetwork?:string;aisleNetwork?:string;walkNetwork?:string;nativeActive?:boolean;nativeValid?:boolean;nativeReport?:string;nativeMetrics?:Record<string,number>;nativeNotice?:string;nativeCommitted?:boolean;nativeAuditAvailable?:boolean;cornerMode?:number;requireBuildingRoad?:boolean;parkingAccessFailures?:number;requireFrontParking?:boolean;accessFailures?:number;entrances?:number;zones?:number;zonePoints?:number;replacement?:string;snaps?:boolean[];open?:boolean;mode?:string;status?:string;points?:number;entrance?:number;selected?:string[];area?:number;far?:number;homes?:number;shortfall?:number[];areas?:Record<string,number>;suggestCleanup?:boolean;saved?:Stored[];colors?:string[];canSave?:boolean};
+type State={boundaryValid?:boolean;canReviewLayout?:boolean;canRedo?:boolean;hasDraft?:boolean;canForceBuilding?:boolean;buildingEditor?:{x:number;y:number;current:string};recentNetworks?:string;autoCalculate?:boolean;layoutOutdated?:boolean;generateSurfaceParking?:boolean;parkingInOpenSpace?:boolean;compoundEditing?:boolean;canForceDemolition?:boolean;canDeleteAllPlans?:boolean;layoutReasons?:Record<string,number>;migration?:{plan:number;count:number;skipped:number;applied:number;status:string};fillRadius?:number;canFill?:boolean;recentBuildingAssets?:string;entranceClose?:boolean;tower?:{rules?:{id:string;value:number;defaultValue:number;min:number;max:number;step:number}[];parking:string;surface:string;entranceSurface:string;paving:boolean;facility:boolean;turn:number;surfaces:{Id:string;NameKey?:string}[]};villaCentralRoad?:boolean;villaExistingRoadsOnly?:boolean;villaRoadDensity?:number;villaFollowBoundary?:boolean;planMode?:number;villaMesh?:boolean;villaGap?:number;villaReduction?:number;villaMainSpacing?:number;villaRows?:number;villaMaxBuildings?:number;villaBoundary?:number;villaSetback?:number;villaConnectionDistance?:number;villaConnections?:{Side:number;Junction:boolean;Disabled:boolean}[];limit?:{current:number;maximum:number};grassSurfaces?:boolean;nativeProgress?:number;nativeBusy?:boolean;buildingPattern?:number;mainTJunctions?:boolean;statusError?:boolean;diagnosticCopyState?:number;diagnosticShareStatus?:string;diagnosticShareBusy?:boolean;catalogLoading?:boolean;catalogCount?:number;lotTiles?:boolean;surfaceRadius?:number;landscape?:Landscape;canDelete?:boolean;deleteReason?:string;mainSetback?:number;boundaryMargin?:number;calculating?:boolean;population?:number|null;householdAverage?:number;pendingRoads?:number;roadCurved?:boolean;roadPoints?:number;roads?:number;nativeDemolition?:boolean;inspector?:Stored;editingPlan?:number;curveLength?:number;curveRadius?:number;decalGap?:number;lineOverlap?:number;parkingPitch?:number;parkingGreen?:boolean;parkingGreenWidth?:number;networks?:{Id:string;Name?:string;RoadBuilder?:boolean;Builtin?:boolean;Icon?:string;Width:number;Path:boolean;Car:boolean;Walk:boolean;BuildingAccess:boolean;Internal:boolean}[];mainNetwork?:string;aisleNetwork?:string;walkNetwork?:string;nativeActive?:boolean;nativeValid?:boolean;nativeReport?:string;nativeMetrics?:Record<string,number>;nativeNotice?:string;nativeCommitted?:boolean;nativeAuditAvailable?:boolean;cornerMode?:number;requireBuildingRoad?:boolean;parkingAccessFailures?:number;requireFrontParking?:boolean;accessFailures?:number;entrances?:number;zones?:number;zonePoints?:number;replacement?:string;snaps?:boolean[];open?:boolean;mode?:string;status?:string;points?:number;entrance?:number;selected?:string[];area?:number;far?:number;homes?:number;shortfall?:number[];areas?:Record<string,number>;saved?:Stored[];colors?:string[];canSave?:boolean};
 function useStateData():State{const raw=useValue(state$);return React.useMemo(()=>{try{return JSON.parse(raw)||{}}catch{return {}}},[raw]);}
 const Glyph=({name}:{name:string})=><img className={styles.glyph} src={glyphs[name]||icon} alt=""/>;
 // Shared switch: label left, dedicated 42x24 button right (TunnelStylePacks baseline).
@@ -96,7 +96,6 @@ function Panel(){
  const [networkFilter,setNetworkFilter]=React.useState<NetworkFilter>('all');
  const [selectedOnly,setSelectedOnly]=React.useState(false),[networkOpen,setNetworkOpen]=React.useState('');
  React.useEffect(()=>setNetworkPage(0),[networkQuery,networkOpen,networkFilter,s.mainNetwork,s.aisleNetwork,s.walkNetwork]);
- const [showCleanup,setShowCleanup]=React.useState(false);
  const [query,setQuery]=React.useState(''),[all,setAll]=React.useState(false),[page,setPage]=React.useState(0),[tab,setTab]=React.useState('assets');
  const [correction,setCorrection]=React.useState<string|null>(null),[ready,setReady]=React.useState(false);
  React.useEffect(()=>{try{const v=JSON.parse(localStorage.getItem('ApartmentPlan.catalog')||localStorage.getItem('ApartmentPlan.panel')||'{}');setQuery(typeof v.query==='string'?v.query:'');setAll(!!v.all);}catch{}setReady(true);},[]);
@@ -174,7 +173,7 @@ function Panel(){
  const openRules=()=>{setParkingPicker(false);setTab('rules')};
  const flowAction=()=>{
   if(!s.entrances)return villa?repair('AP.Villa.Detect','refresh',()=>command('villaDetect')):action('finishEntrances','right',true);
-  if(!selected.length)return repair('AP.Flow.Assets','library',()=>{setSelectedOnly(false);setQuery('');document.getElementById('ap-section-assets')?.scrollIntoView()});
+  if(!selected.length||statusKey==='AP.SelectAssets')return repair('AP.Flow.Assets','library',()=>{setSelectedOnly(false);setQuery('');document.getElementById('ap-section-assets')?.scrollIntoView()});
   if(tower&&!assets.some(a=>a.Id===s.tower?.parking))return repair('AP.Flow.Parking','library',()=>{setParkingPicker(true);setTab('rules')});
   if(!tower&&statusKey==='AP.NetworkUnavailable')return repair('AP.Networks','road',()=>{setNetworkOpen('main');openRules()});
   if(statusKey==='AP.RoadPackMissing')return action('rebuild','refresh',true);
@@ -193,7 +192,7 @@ function Panel(){
    {manage&&<div className={styles.manageMenu}>
     {confirmNew?<>{action('new','new')}<Button onSelect={()=>setConfirmNew(false)}>{t('AP.UI.Close')}</Button></>:<Button onSelect={()=>setConfirmNew(true)}><Glyph name="new"/>{t('AP.new')}</Button>}
     {!s.nativeCommitted&&<>{action('edit','edit',(s.points||0)<3)}{action('entrance','entrance',!s.boundaryValid)}{!villa&&!tower&&action('road','road',!s.entrances)}{!villa&&!tower&&action('pickBuilding','replace',!s.canSave)}</>}
-    {mini('AP.save','save',()=>command('save'),!s.canSave)}{mini('AP.DeleteEditingPlan','trash',()=>command('confirmDelete'),!s.canDelete)}
+    {mini('AP.DeleteEditingPlan','trash',()=>command('confirmDelete'),!s.canDelete)}
    </div>}
    <div className={styles.flowNav}>
    {s.nativeActive?<>{mini('AP.nativeCancel','left',()=>command('nativeCancel'))}{action(s.nativeDemolition?'nativeDemolishApply':'nativeApply',s.nativeDemolition?'trash':'building',!s.nativeValid&&!(s.nativeDemolition&&s.canForceDemolition))}</>:s.nativeCommitted?action('new','new'):s.mode==='entrance'?<>{mini('AP.BackBoundary','left',()=>command('edit'))}{flowAction()}</>:s.mode==='preview'?<>{mini('AP.BackEntrance','left',()=>command('entrance'))}{flowAction()}</>:s.mode==='replace'?action('undo','left'):action('finish','right',s.mode==='zone'?(s.zonePoints||0)<3:s.mode==='road'?!!s.calculating:!s.boundaryValid)}
@@ -215,10 +214,6 @@ function Panel(){
    {s.statusError&&Object.keys(s.layoutReasons||{}).length>0&&<div className={styles.status}><span>{t('AP.LayoutReason.Counts')} {Object.entries(s.layoutReasons||{}).map(([key,count])=>`${t(key)}: ${count}`).join(' · ')}</span></div>}
    {s.entranceClose&&<div role="status" className={styles.measure}>{t('AP.EntranceNearbyAdvisory')}</div>}
    {showHint&&<div role="status" className={styles.measure}>{t(hint)}</div>}
-   {s.suggestCleanup&&(s.saved||[]).some(v=>v.cleanupShapes&&v.canDelete)&&<div>
-    <Button className={styles.disclosure} selected={showCleanup} aria-expanded={showCleanup} onSelect={()=>setShowCleanup(!showCleanup)}><Glyph name="library"/><span>{t('AP.CleanupOffer')}</span></Button>
-    {showCleanup&&(s.saved||[]).filter(v=>v.cleanupShapes&&v.canDelete).sort((a,b)=>b.cleanupShapes!-a.cleanupShapes!).map(v=><Button key={v.id} className={styles.disclosure} onSelect={()=>command('confirmDelete',String(v.id))}><Glyph name="trash"/><span>{v.name||t('AP.UI.Plan')+' '+v.id}</span></Button>)}
-   </div>}
    {(s.nativeActive||s.nativeAuditAvailable)&&visibleNotice(s)&&<div className={styles.nativeReport+" "+(s.statusError?styles.statusError:"")}><div className={styles.nativeNotice}>{t(s.nativeNotice!)}</div></div>}
  </>;
  const rules=<>
@@ -247,11 +242,11 @@ function Panel(){
     {!!s.parkingAccessFailures&&<div className={styles.warning}><Glyph name="warning"/><span>{t('AP.ParkingAccessIncomplete')} {s.parkingAccessFailures}</span></div>}{!!s.accessFailures&&<div className={styles.warning}><Glyph name="warning"/><span>{t('AP.AccessIncomplete')} {s.accessFailures}</span></div>}
     {!!s.shortfall?.some(v=>v>1)&&<><div className={styles.sectionTitle}>{t('AP.Deficit')}</div><div className={styles.deficitGrid}>{s.shortfall.map((v,k)=>v>1?<div className={styles.deficit} key={k}><span>{t(k===0?'AP.ParkingSpaces':'AP.Kind.'+k)}</span><b>{k===0?formatInteger(Math.ceil(v)):unit(Math.ceil(v))}</b></div>:null)}</div></>} </>;
  const scrollColumn=(children:React.ReactNode)=><div className={styles.workspaceColumn}><Scrollable className={styles.scrollViewport} vertical horizontal={false} trackVisibility="always" smooth={false}><div className={styles.body}>{children}</div></Scrollable></div>;
- return <>{s.mode==='replace'&&s.replacement&&<div className={styles.panel+' '+styles.buildingEditor} role="dialog" aria-label={t('AP.BuildingEditor')} style={{left:Math.min(68,Math.max(1,(s.buildingEditor?.x??.35)*100))+'%',top:Math.min(58,Math.max(2,(s.buildingEditor?.y??.35)*100))+'%'}} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur}>
+ return <>{s.mode==='replace'&&s.replacement&&<div dir={t('AP.TextDirection')==='rtl'?'rtl':'ltr'} className={styles.panel+' '+styles.buildingEditor} role="dialog" aria-label={t('AP.BuildingEditor')} style={{left:Math.min(68,Math.max(1,(s.buildingEditor?.x??.35)*100))+'%',top:Math.min(58,Math.max(2,(s.buildingEditor?.y??.35)*100))+'%'}} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur}>
  <div className={styles.editorTitle}><strong>{t('AP.BuildingEditor')}</strong>{mini('AP.UI.Close','close',()=>command('dismissBuilding'))}</div>
  <div className={styles.editorAssets}>{chosen.map(a=><Button key={a.Id} aria-label={a.Name||a.Id} selected={s.replacement===a.Id} className={styles.asset+' '+(s.replacement===a.Id?styles.selected:'')} disabled={loading.locked} onSelect={()=>command('replaceAsset',a.Id)}><img className={styles.assetImage} src={a.Icon||icon} alt=""/><span className={styles.assetName}>{a.Name||a.Id}</span><span>{a.Width} × {a.Depth} m</span></Button>)}</div>
  <div role="status" className={styles.editorStatus}><span>{t(s.status||'AP.ChooseReplacement')}</span>{s.canForceBuilding&&<Button className={styles.forceChip} disabled={loading.locked} onSelect={()=>command('forceBuilding')}>{t('AP.ForceBuilding')}</Button>}</div>
- </div>}<PanelDismiss close={()=>{if(!loading.locked){if(tab!=='assets')setTab('assets');else command(s.landscape?.open?'landscapeClose':'close')}}}/><div ref={p.shell} data-ap-panel="true" role="region" aria-label="Apartment Plan" className={styles.panel+' '+((!p.collapsed||loading.locked)?styles.expanded:'')+' '+(p.layout&1?styles.wide:'')} style={p.position?{left:p.position.x,top:p.position.y,right:'auto'}:undefined} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur} {...loading.events}>
+ </div>}<PanelDismiss close={()=>{if(!loading.locked){if(tab!=='assets')setTab('assets');else command(s.landscape?.open?'landscapeClose':'close')}}}/><div ref={p.shell} dir={t('AP.TextDirection')==='rtl'?'rtl':'ltr'} data-ap-panel="true" role="region" aria-label="Apartment Plan" className={styles.panel+' '+((!p.collapsed||loading.locked)?styles.expanded:'')+' '+(p.layout&1?styles.wide:'')} style={p.position?{left:p.position.x,top:p.position.y,right:'auto'}:undefined} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur} {...loading.events}>
   <div className={styles.header} onMouseDown={p.start}><strong>Apartment Plan</strong><div className={styles.headerActions}>{mini('AP.SavedPlans','list',()=>setTab(tab==='saved'?'assets':'saved'),false,tab==='saved')}{mini('AP.Landscape','park',()=>command(s.landscape?.open?'landscapeClose':'landscapeOpen'),false,!!s.landscape?.open)}{mini('AP.UI.Wide','layout',()=>p.setLayout(p.layout^1),false,!!(p.layout&1))}{mini(p.collapsed?'AP.UI.Expand':'AP.UI.Collapse',p.collapsed?'down':'up',()=>p.setCollapsed(!p.collapsed))}{mini('AP.UI.Close','close',()=>command('close'))}</div></div>
   {!p.collapsed&&<div className={styles.metrics}><Tooltip tooltip={t('AP.PopulationHint')+' '+(s.householdAverage||0).toFixed(2)}><div><span>{t('AP.Population')}</span><strong>{!s.hasDraft?'—':s.population==null?t('AP.NoPopulationData'):formatInteger(s.population)}</strong></div></Tooltip><div><span>{t('AP.Far')}</span><strong>{s.hasDraft?unit(s.far||0,'percent'):'—'}</strong></div><div><span>{t('AP.Homes')}</span><strong>{s.hasDraft?formatInteger(s.homes||0):'—'}</strong></div></div>}
   {(!p.collapsed||loading.locked)&&(p.layout&1
@@ -261,7 +256,7 @@ function Panel(){
      </div>
    : <Scrollable className={styles.scrollViewport} vertical horizontal={false} trackVisibility="always" smooth={false}><div className={styles.body}>{workflow}<div className={styles.content}>{rules}{assetBrowser}{warnings}</div></div></Scrollable>)}
  <Loading s={s} loading={loading} t={t}/>
- </div>{!p.collapsed&&!loading.locked&&(tab==='rules'||tab==='saved')&&<div ref={sideRef} data-ap-panel="side" className={styles.panel+' '+styles.auxPanel} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur}>
+ </div>{!p.collapsed&&!loading.locked&&(tab==='rules'||tab==='saved')&&<div ref={sideRef} dir={t('AP.TextDirection')==='rtl'?'rtl':'ltr'} data-ap-panel="side" className={styles.panel+' '+styles.auxPanel} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur}>
  <div className={styles.header}><strong>{t(tab==='rules'?'AP.MoreRules':'AP.SavedPlans')}</strong>{mini('AP.UI.Close','close',()=>setTab('assets'))}</div><Scrollable className={styles.scrollViewport} vertical horizontal={false} trackVisibility="always" smooth={false}><div className={styles.body}>
    {tab==='rules'&&<>{s.planMode===0&&check('AP.Option.GenerateSurfaceParking',s.generateSurfaceParking!==false,()=>command('surfaceParking'),'AP.Desc.GenerateSurfaceParking',!!s.nativeActive||!!s.nativeCommitted)}{check('AP.ParkingInOpenSpace',!!s.parkingInOpenSpace,()=>command('parkingInOpenSpace'),'AP.ParkingInOpenSpaceHint',s.generateSurfaceParking===false||!!s.nativeActive||!!s.nativeCommitted)}</>}
    {tab==='rules'&&tower&&<><TowerControls key={String(parkingPicker)} parkingPicker={parkingPicker} s={s} assets={assets}/></>}
@@ -368,14 +363,13 @@ function LandscapePanel(){
  React.useLayoutEffect(()=>{const node=document.querySelector('[data-ap-landscape]'); window.csPanelLayoutV1.add(node); window.csPanelLayoutV1.moved(node);});
  const s=useStateData(),v=s.landscape;const {translate}=useLocalization();const t=(k:string)=>translate(k,(en as Record<string,string>)[k]||k)||k;
  const p=usePanelPlacement(!!v?.open,'ApartmentPlan.landscapePanel');const loading=useLoading(s);
- const [showCleanup,setShowCleanup]=React.useState(false);
  const [query,setQuery]=React.useState(''),[page,setPage]=React.useState(0);
  const items=(v?.trees||[]).map(a=>({...a,Name:assetName(a,translate)})).filter(a=>assetMatches(a,query));
  const pages=Math.max(1,Math.ceil(items.length/8)),current=Math.min(page,pages-1);React.useEffect(()=>setPage(0),[query]);
  if(!v?.open)return null;
  const busy=!!s.calculating||!!s.nativeCommitted||!!s.nativeDemolition||!!v.locked;
  const toggle=(label:string,on:boolean,run:()=>void,disabled=false,allowBusy=false)=><Switch label={t(label)} on={on} run={run} disabled={disabled||busy&&!allowBusy}/>;
- return <><div ref={p.shell} className={styles.panel+' '+styles.landscape} data-ap-landscape="true" style={p.position?{left:p.position.x,top:p.position.y,right:'auto'}:undefined} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur} {...loading.events}>
+ return <><div ref={p.shell} className={styles.panel+' '+styles.landscape} dir={t('AP.TextDirection')==='rtl'?'rtl':'ltr'} data-ap-landscape="true" style={p.position?{left:p.position.x,top:p.position.y,right:'auto'}:undefined} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur} {...loading.events}>
   <div className={styles.header} onMouseDown={p.start}><Glyph name="park"/><strong>{t('AP.Landscape')}</strong><Tooltip tooltip={t('AP.UI.Close')}><Button className={styles.small} aria-label={t('AP.UI.Close')} onSelect={()=>command('landscapeClose')}><Glyph name="close"/></Button></Tooltip></div>
   <Scrollable className={styles.scrollViewport} vertical horizontal={false} trackVisibility="always" smooth={false}><div className={styles.body}>
    <div className={styles.switchRow}><Tooltip tooltip={t('AP.TreesHint')}>{toggle('AP.PlantTrees',v.enabled,()=>command('landscapeTrees'))}</Tooltip><Tooltip tooltip={t(v.grassAvailable?'AP.GrassHint':'AP.GrassMissing')}>{toggle('AP.GrassAuto',v.grass,()=>command('landscapeGrass'),!v.grassAvailable,true)}</Tooltip></div>
@@ -395,29 +389,69 @@ function LandscapePanel(){
  <Loading s={s} loading={loading} t={t}/></div></>;
 }
 function Inspector(){
- React.useLayoutEffect(()=>{const node=document.querySelector('[data-ap-inspector]'); window.csPanelLayoutV1.add(node); window.csPanelLayoutV1.moved(node);});
- const s=useStateData(),v=s.inspector;const {translate}=useLocalization();const t=(k:string)=>translate(k,(en as Record<string,string>)[k]||k)||k;
+ const s=useStateData(),v=s.inspector;
+ const {translate}=useLocalization();
+ const t=(k:string)=>translate(k,(en as Record<string,string>)[k]||k)||k;
  const loading=useLoading(s);
  React.useEffect(()=>()=>trigger('ApartmentPlan','focus',false),[v?.id]);
  if(!v)return null;
- return <><PanelDismiss close={()=>{if(!loading.locked)command('closeInspector')}}/><div className={styles.panel+' '+styles.inspector} data-ap-inspector="true" onMouseEnter={()=>trigger('ApartmentPlan','focus',true)} onMouseLeave={()=>trigger('ApartmentPlan','focus',false)} {...loading.events}>
-  <div className={styles.header}><Glyph name="library"/><strong>{v.name||t('AP.UI.Plan')+' '+v.id}</strong><Tooltip tooltip={t('AP.UI.Close')}><Button className={styles.small} aria-label={t('AP.UI.Close')} onSelect={()=>command('closeInspector')}><Glyph name="close"/></Button></Tooltip></div>
-  <Scrollable className={styles.inspectorScroll} vertical horizontal={false} trackVisibility="scrollable" smooth={false}><div className={styles.body}>
-  <div className={styles.inspectorMetrics}>{[['AP.BuildingCount',v.buildings,null],['AP.ParkingSpaces',v.built?(v.parkingCapacity??v.parking):v.parking,v.built?v.parked:null],['AP.Homes',v.built?(v.homeCapacity??v.homes):v.homes,v.built?v.occupiedHomes:null]].map(([label,total,used])=><div key={String(label)}><span>{t(String(label))}</span><b className={styles.occupancyText}>{`${used!=null?formatInteger(Number(used))+'/':''}${total!=null?formatInteger(Number(total)):t('AP.Unknown')}${v.built&&label!=='AP.BuildingCount'?' ('+(used!=null&&Number(total)>0?(100*Number(used)/Number(total)).toFixed(1):'--.-')+'%)':''}`}</b></div>)}</div>
-   {v.built&&s.nativeAuditAvailable&&visibleNotice(s)&&<div className={styles.nativeReport+" "+(s.statusError?styles.statusError:"")}><div className={styles.nativeNotice}>{t(s.nativeNotice!)}</div></div>}
-   {v.built&&<Tooltip tooltip={t(v.owned?'AP.DemolishHint':'AP.NoOwnership')}><Button className={styles.save+' '+styles.demolishCompound} disabled={!v.owned} onSelect={()=>command('demolishSaved')}><Glyph name="trash"/><span>{t('AP.Demolish')}</span></Button></Tooltip>}
-   {v.legacy&&<Tooltip tooltip={t('AP.LegacyEdit')}><div className={styles.status}><Glyph name="info"/><span>{t('AP.LegacyPlan')}</span></div></Tooltip>}
-   <div className={styles.tools}><Tooltip tooltip={t(v.built?'AP.EditCompoundHint':'AP.EditPlanHint')}><Button className={styles.tool} disabled={!v.editable} onSelect={()=>command('editSaved')}><Glyph name="edit"/><span>{t(v.built?'AP.EditCompound':'AP.EditPlan')}</span></Button></Tooltip><Tooltip tooltip={t(v.canDelete?'AP.DeletePlanHint':v.deleteReason||'AP.DeleteBusyHint')}><Button className={styles.deletePlan} aria-label={t('AP.DeleteEditingPlan')} disabled={!v.canDelete} onSelect={()=>command('confirmDelete',String(v.id))}><Glyph name="trash"/></Button></Tooltip></div>
-   <Tooltip tooltip={t(v.built?'AP.AlreadyBuilt':v.legacy?'AP.LegacyBuild':'AP.BuildSavedHint')}><Button className={styles.save} disabled={!!v.built} onSelect={()=>command('buildSaved')}><Glyph name="building"/><span>{t(v.built?'AP.AlreadyBuilt':'AP.BuildSaved')}</span></Button></Tooltip>
-  </div></Scrollable>
- <Loading s={s} loading={loading} t={t}/></div></>;
+
+ // Resolve the same shell and read-only title styling used by SelectedInfoPanel.
+ // Its entity-bound TitleSection would rename the game's selected entity.
+ const NativePanel=getModule('game-ui/common/panel/panel.tsx','Panel');
+ const TitleBar=getModule('game-ui/common/panel/panel-title-bar.tsx','PanelTitleBar');
+ const theme=getModule('game-ui/game/themes/selected-info-panel.module.scss','classes');
+ const layout=getModule('game-ui/game/components/selected-info-panel/selected-info-panel.module.scss','classes');
+ const Navigation=getModule('game-ui/common/focus/auto-navigation-scope.tsx','AutoNavigationScope');
+ const actionTheme=getModule('game-ui/game/components/selected-info-panel/shared-components/primary-button/section-primary-button.module.scss','classes');
+ const title=getModule('game-ui/game/components/selected-info-panel/shared-components/text-input/text-input.module.scss','classes');
+ const close=()=>{if(!loading.locked)command('closeInspector')};
+ const hud=getModule('game-ui/game/components/game-main-screen.module.scss','classes');
+ const header=<TitleBar icon={icon}><span className={title.label}>{v.name||t('AP.UI.Plan')+' '+v.id}</span></TitleBar>;
+ const rows=[
+  ['AP.BuildingCount',v.buildings,null],
+  ['AP.ParkingSpaces',v.built?(v.parkingCapacity??v.parking):v.parking,v.built?v.parked:null],
+  ['AP.Homes',v.built?(v.homeCapacity??v.homes):v.homes,v.built?v.occupiedHomes:null]
+ ] as const;
+
+ return <><PanelDismiss close={close}/><div dir={t('AP.TextDirection')==='rtl'?'rtl':'ltr'} className={hud.infoLayout+' '+styles.inspectorDock}>
+  <NativePanel theme={theme} className={layout.selectedInfoPanel} header={header} onClose={close} showCloseHint="Close"
+   data-ap-inspector="true" onMouseEnter={()=>trigger('ApartmentPlan','focus',true)} onMouseLeave={()=>trigger('ApartmentPlan','focus',false)} {...loading.events}>
+   <Navigation><Scrollable className={layout.scrollable} vertical horizontal={false}>
+    <PanelSection>
+     {rows.map(([label,total,used])=>{
+      const count=(used!=null?formatInteger(used)+'/':'')+(total!=null?formatInteger(total):t('AP.Unknown'));
+      const rate=v.built&&label!=='AP.BuildingCount'?' ('+(used!=null&&total!=null&&total>0?(100*used/total).toFixed(1):'--.-')+'%)':'';
+      return <PanelSectionRow key={label} left={t(label)} right={count+rate} noShrinkRight/>;
+     })}
+    </PanelSection>
+    <PanelSection disableFocus>
+     <div className={styles.compoundActions}>
+      <Tooltip tooltip={t(v.built?'AP.EditCompoundHint':'AP.EditPlanHint')}><Button theme={actionTheme} className={styles.compoundAction} disabled={!v.editable} onSelect={()=>command('editSaved')}><Glyph name="edit"/><span>{t(v.built?'AP.EditCompound':'AP.EditPlan')}</span></Button></Tooltip>
+      {v.built?<Button theme={actionTheme} className={styles.compoundAction} disabled={v.listed} onSelect={()=>command('savePlacedPlan',String(v.id))}><Glyph name={v.listed?'check':'save'}/><span>{t(v.listed?'AP.PlanInLibrary':'AP.SavePlacedPlan')}</span></Button>:
+       <Tooltip tooltip={t(v.legacy?'AP.LegacyBuild':'AP.BuildSavedHint')}><Button theme={actionTheme} className={styles.compoundAction} onSelect={()=>command('buildSaved')}><Glyph name="building"/><span>{t('AP.BuildSaved')}</span></Button></Tooltip>}
+     </div>
+     {v.built&&<Tooltip tooltip={t(v.owned?'AP.DemolishHint':'AP.NoOwnership')}><Button theme={actionTheme} className={styles.compoundDemolish} disabled={!v.owned} onSelect={()=>command('demolishSaved')}><Glyph name="trash"/><span>{t('AP.Demolish')}</span></Button></Tooltip>}
+     {v.legacy&&<Tooltip tooltip={t('AP.LegacyEdit')}><div className={styles.status}><Glyph name="info"/><span>{t('AP.LegacyPlan')}</span></div></Tooltip>}
+     {v.built&&s.nativeAuditAvailable&&visibleNotice(s)&&<div className={styles.status+' '+(s.statusError?styles.statusError:'')}>{t(s.nativeNotice!)}</div>}
+     {v.built&&!v.listed&&s.status==='AP.LimitSavedPlans'&&<div className={styles.status+' '+styles.statusError} role="alert">{t('AP.LimitSavedPlans').replace('{maximum}',formatInteger(s.limit?.maximum??256))}</div>}
+    </PanelSection>
+   </Scrollable></Navigation>
+   <Loading s={s} loading={loading} t={t}/>
+  </NativePanel>
+ </div></>;
 }
+
 function AssetEditor({asset:a,t}:{asset:Asset;t:(key:string)=>string}){
  const [height,H]=React.useState(String(a.Height)),[foot,F]=React.useState(String(a.Footprint)),[homes,N]=React.useState(String(a.Homes));
  const h=Number(height),f=Number(foot),n=Number(homes),valid=!!height.trim()&&!!foot.trim()&&!!homes.trim()&&Number.isFinite(h)&&h>=1&&h<=1000&&Number.isFinite(f)&&f>=0&&f<=a.Width*a.Depth&&Number.isInteger(n)&&n>=0&&n<=10000;
  return <div className={styles.edit}><div className={styles.assetNumbers}>{[[t('AP.Height'),height,H],[t('AP.Footprint'),foot,F],[t('AP.Homes'),homes,N]].map(([label,value,set],i)=><NumericControl key={i} diagram={['Height','Footprint','Homes'][i]} baseline={[30,Math.round(a.Width*a.Depth*.5),100][i]} unit={['m','m²',''][i]} label={label as string} text={value as string} setText={set as (v:string)=>void} min={i===0?1:0} max={i===0?1000:i===1?a.Width*a.Depth:10000} step={i===2?1:.1} commit={()=>{}}/>)}</div>{!valid&&<div className={styles.warning}>{t('AP.InvalidAsset')}</div>}<Tooltip tooltip={t('AP.InvalidAsset')}><Button className={styles.apply} disabled={!valid} onSelect={()=>command('asset',JSON.stringify({Id:a.Id,Height:h,Footprint:f,Homes:n}))}><Glyph name="check"/><span>{t('AP.Apply')}</span></Button></Tooltip></div>;
 }
-class PlanBoundary extends React.Component<{}, {failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return {failed:true}}componentDidCatch(error:Error,info:React.ErrorInfo){trace('render.failed',error.message+' '+info.componentStack)}render(){return this.state.failed?<div className={styles.panel}>Apartment Plan UI error. Logs/ApartmentPlan.</div>:<><NameLabels/><Panel/><LandscapePanel/><Inspector/></>}}
+function PlanError(){
+ const {translate}=useLocalization();
+ return <div className={styles.panel}>{translate('AP.Error',en['AP.Error'])||en['AP.Error']}</div>;
+}
+class PlanBoundary extends React.Component<{}, {failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return {failed:true}}componentDidCatch(error:Error,info:React.ErrorInfo){trace('render.failed',error.message+' '+info.componentStack)}render(){return this.state.failed?<PlanError/>:<><NameLabels/><Panel/><LandscapePanel/><Inspector/></>}}
 const register:ModRegistrar=r=>{r.append('GameTopRight',MenuButton);r.append('Game',PlanBoundary);};
 export const hasCSS=true;export default register;
 

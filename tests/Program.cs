@@ -283,12 +283,8 @@ if(args.Length>0&&args[0]=="--court-infill"){CourtInfillTests.Run();return;}if(a
   if(args.Length>0&&args[0]=="--single-entry"){ParkingDecalPreview.SingleEntry(args.Length>1?args[1]:"before");return;}
   if(args.Length>0&&args[0]=="--compound-additions"){CompoundAdditionTests.Run();return;}
   if(args.Length>0&&args[0]=="--retention"){
-   var ids=Enumerable.Range(1,64).Reverse().ToArray();
-   if(PlanDeletionPolicy.OldestForNewPlan(ids.Take(63),64,x=>x,x=>true).Count!=0)throw new Exception("Below limit evicted");
-   if(!PlanDeletionPolicy.OldestForNewPlan(ids,64,x=>x,x=>x>2).SequenceEqual(new[]{3}))throw new Exception("Oldest eligible not chosen");
-   if(PlanDeletionPolicy.OldestForNewPlan(ids,64,x=>x,x=>false).Count!=0)throw new Exception("Protected plan evicted");
-   if(!PlanDeletionPolicy.OldestForNewPlan(Enumerable.Range(1,66),64,x=>x,x=>x!=1).SequenceEqual(new[]{2,3,4}))throw new Exception("Overflow cleanup incorrect");
-   SetbackTests.Deletion();Console.WriteLine("PASS retention: below limit, oldest eligible, protected-only, overflow; deletion guards");return;
+   PlanEditTests.LibrarySlots();SetbackTests.Deletion();
+   Console.WriteLine("PASS manual library quota, legacy membership and demolition guards");return;
   }
   if(args.Length>0&&args[0]=="--deletion-policy"){SetbackTests.Deletion();return;}
   if(args.Length>0&&args[0]=="--setbacks"){SetbackTests.Run();return;}
@@ -349,10 +345,3 @@ var box=new List<Point>{new Point(0,0),new Point(400,0),new Point(400,400),new P
   ReviewTests.Run();MasterPlanTests.Run();ParkingOptionsTests.Run();ParkingTrafficTests.Run();Codec.Test();SnapTests.Run();Console.WriteLine("Representative geometry checks passed; game runtime not tested.");
  }
 }
-
-
-
-
-
-
-

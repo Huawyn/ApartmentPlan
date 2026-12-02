@@ -22,7 +22,7 @@ public partial class PlanSystem {
   var tool=World.GetExistingSystemManaged<ConstructionTool>();
   if(tool==null||World.GetExistingSystemManaged<ToolSystem>()?.activeTool!=tool||!tool.Demolishing||tool.RunGeneration!=run||tool.DemolitionPlan!=id)return;
   Trace.Event("plan.demolition.confirmed","id="+id+" answer="+answer);
-  if(answer==0){if(parts[3]=="1"||!ReplacingCompound(id))tool.RequestForceDemolition();else tool.Apply();}else if(parts[3]!="1"){CancelCompoundReplacement();Activate();} // Force-delete cancellation keeps the blocked preview and retry icon.
+  if(answer==0){if(parts[3]=="1"||!ReplacingCompound(id))tool.RequestForceDemolition();else tool.Apply(confirmedReplacement:true);}else if(parts[3]!="1"){CancelCompoundReplacement();Activate();} // Force-delete cancellation keeps the blocked preview and retry icon.
  }
 }
 }

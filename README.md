@@ -1,4 +1,14 @@
-# Apartment Plan 0.1.182
+# Apartment Plan 0.1.187
+
+## 지원 언어 · Supported languages (22)
+
+English · 한국어 · 简体中文 · 繁體中文 · 日本語 · Tiếng Việt · Bahasa Indonesia  
+Deutsch · Español · Français · Português (Brasil) · Русский  
+हिन्दी · मराठी · বাংলা · తెలుగు · اردو  
+العربية الفصحى · العربية المصرية · Hausa · Kiswahili · Naijá (Nigerian Pidgin)
+
+기본으로 게임 언어를 따릅니다. 다른 언어를 쓰려면 **설정 → Apartment Plan → 표시 → 모드 언어**에서 선택하세요.  
+The mod follows your game language. To choose any language above, open **Options → Apartment Plan → Display → Mod language**.
 
 판상형·탑상형 아파트와 빌라 단지 제작을 지원합니다. Slab, tower and villa compound planning.
 

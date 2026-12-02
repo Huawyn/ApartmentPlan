@@ -11,7 +11,7 @@ public partial class PlanSystem {
   var a=JObject.Parse(json);var action=(string)a["action"]??"state";
   if(action=="command"){
    var command=(string)a["command"];
-   if(!new[]{"menu","new","close","closePlanAnswer","finish","entrance","road","roadCancel","select","clearAssets","surfaceParking","parkingInOpenSpace","autoCalculate","rebuild","save","inspectPlan","editSaved","nativePreview","nativeApply","nativeCancel"}.Contains(command))throw new ArgumentException("Unsupported test command");
+   if(!new[]{"menu","new","close","closePlanAnswer","finish","entrance","road","roadCancel","select","clearAssets","surfaceParking","parkingInOpenSpace","autoCalculate","rebuild","savePlacedPlan","inspectPlan","editSaved","nativePreview","nativeApply","nativeCancel"}.Contains(command))throw new ArgumentException("Unsupported test command");
    Request(command,(string)a["value"]??"");
   }else if(action=="point"){
    if(bridgePoint.HasValue)throw new InvalidOperationException("Point pending");

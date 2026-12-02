@@ -1,12 +1,22 @@
 # Apartment Plan
 
+## 지원 언어 · Supported languages (22)
+
+English · 한국어 · 简体中文 · 繁體中文 · 日本語 · Tiếng Việt · Bahasa Indonesia  
+Deutsch · Español · Français · Português (Brasil) · Русский  
+हिन्दी · मराठी · বাংলা · తెలుగు · اردو  
+العربية الفصحى · العربية المصرية · Hausa · Kiswahili · Naijá (Nigerian Pidgin)
+
+기본으로 게임 언어를 따릅니다. 다른 언어를 쓰려면 **설정 → Apartment Plan → 표시 → 모드 언어**에서 선택하세요.  
+The mod follows your game language. To choose any language above, open **Options → Apartment Plan → Display → Mod language**.
+
 ## 한국어
 
 지도에 단지 경계를 그리고 입구를 정하면, 선택한 건물로 판상형 아파트·탑상형 아파트·빌라 단지의 배치안을 만듭니다. 건물과 함께 단지 안 도로, 주차 공간, 보행로가 어디에 놓이는지 확인한 뒤 건설할 수 있습니다.
 
-대형 부지의 배치 미리보기를 더 빨리 계산합니다. 420 × 300m 판상형 부지에 크기가 다른 건물 5종을 선택한 비교 시험에서, 입구가 1개일 때 28.6초에서 1.4초로, 2개일 때 약 49~50초에서 2.0~2.6초로 줄었습니다. 직전 공개 버전(0.1.166)과 게임 밖에서 비교한 결과이며, 실제 대기 시간은 부지와 PC에 따라 달라집니다.
+대형 부지의 배치 미리보기를 더 빨리 계산합니다. 420 × 300m 판상형 부지에 크기가 다른 건물 5종을 선택한 비교 시험에서, 입구가 1개일 때 28.6초에서 1.4초로, 2개일 때 약 49~50초에서 2.0~2.6초로 줄었습니다. 0.1.166 버전과 게임 밖에서 비교한 결과이며, 실제 대기 시간은 부지와 PC에 따라 달라집니다.
 
-도시마다 설계도를 최대 256개까지 저장할 수 있습니다. 기존 설계도는 도시를 열 때 자동으로 변환되며, 다음 도시 저장부터 압축 형식으로 보관됩니다.
+건설 전 미리보기에서 배치를 확정하면 바로 건설됩니다. 보관하고 싶은 계획도는 건설 후 단지 상세에서 저장하세요. 도시당 직접 저장할 수 있는 계획도는 256개이며, 목록에 저장하지 않은 단지도 나중에 수정하거나 철거할 수 있습니다. 기존 설계도는 도시를 열 때 자동으로 변환되며, 다음 도시 저장부터 압축 형식으로 보관됩니다.
 
 ### 시작하기
 
@@ -58,7 +68,7 @@ Draw a boundary, mark the entrances and choose your buildings. Apartment Plan la
 
 Large sites now take less time to plan. In an offline comparison with version 0.1.166, a 420 × 300 m slab site with five building sizes took 1.4 seconds instead of 28.6 with one entrance, and 2.0–2.6 seconds instead of 49–50 with two. In-game wait times depend on the site and your PC.
 
-Save up to 256 plans per city. Existing plans convert automatically when you open the city and are stored in compressed form the next time you save.
+Confirm placement in the construction preview to build. To keep a plan, select the finished compound and choose **Save plan**. You can save up to 256 plans yourself per city and still edit or demolish compounds you did not add to the library. Existing plans convert automatically when you open the city and are stored in compressed form the next time you save.
 
 ### Getting started
 

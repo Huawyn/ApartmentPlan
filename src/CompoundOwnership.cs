@@ -51,12 +51,12 @@ public partial class PlanSystem {
  }
  // Explicit confirmed cleanup only: recover isolated AP internal roads whose
  // complete curve follows this saved plan, never an arbitrary nearby road.
- internal List<Entity> RecoverIsolatedPlannedRoads(StoredPlan stored){
+ internal List<Entity> RecoverIsolatedPlannedRoads(StoredPlan stored,bool record=true){
   var result=new List<Entity>();var plan=stored.Edit?.Draft;
   if(plan==null||plan.VillaExistingRoadsOnly||plan.Boundary.Count<3)return result;
   var curves=ConstructionCurves.Create(plan).Where(c=>c.Use!="pedestrian").Select(c=>c.Curve).ToArray();
-  var other=new HashSet<Entity>(Saved.Where(p=>p.Entity!=stored.Entity).SelectMany(OwnedObjects));
-  var otherPlans=Saved.Where(p=>p.Entity!=stored.Entity&&p.Edit?.Draft!=null).Select(p=>p.Edit.Draft).ToArray();
+  var other=OtherCompoundObjects(stored);
+  var otherBoundaries=Saved.Where(p=>p.Entity!=stored.Entity).Select(p=>p.Summary?.Boundary??p.HitBoundary??StoredBoundary(p)).Where(b=>b.Count>=3).ToArray();
   var prefabs=World.GetOrCreateSystemManaged<PrefabSystem>();var candidates=new HashSet<Entity>();
   bool LiveRoad(Entity e)=>EntityManager.Exists(e)&&!EntityManager.HasComponent<Deleted>(e)&&!EntityManager.HasComponent<Temp>(e);
   using(var q=EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Game.Net.Edge>(),ComponentType.ReadOnly<Game.Net.Curve>(),ComponentType.ReadOnly<PrefabRef>(),ComponentType.Exclude<Deleted>(),ComponentType.Exclude<Temp>()))
@@ -67,7 +67,7 @@ public partial class PlanSystem {
    var curve=new PlanBezier{A=new Point(c.a.x,c.a.z),B=new Point(c.b.x,c.b.z),C=new Point(c.c.x,c.c.z),D=new Point(c.d.x,c.d.z)};
    if(!CompoundRoadPolicy.Follows(curve,curves,.25))continue;
    var samples=VillaGeometry.Sample(curve,.5);
-   if(samples.Any(p=>!Layout.Inside(p,plan.Boundary)||otherPlans.Any(o=>o.Boundary.Count>=3&&Layout.Inside(p,o.Boundary))))continue;
+   if(samples.Any(p=>!Layout.Inside(p,plan.Boundary)||otherBoundaries.Any(b=>Layout.Inside(p,b))))continue;
    candidates.Add(e);
   }
   IEnumerable<Entity> Neighbours(Entity e){var edge=EntityManager.GetComponentData<Game.Net.Edge>(e);foreach(var n in new[]{edge.m_Start,edge.m_End}){
@@ -79,6 +79,7 @@ public partial class PlanSystem {
   var isolated=PlanDeletionPolicy.Isolated(candidates,Neighbours);
   foreach(var e in isolated){result.Add(e);var edge=EntityManager.GetComponentData<Game.Net.Edge>(e);foreach(var n in new[]{edge.m_Start,edge.m_End})if(!other.Contains(n)&&LiveRoad(n))result.Add(n);}
   result=result.Distinct().ToList();
+  if(!record)return result;
   if(result.Count>0){
    if(!EntityManager.HasBuffer<PlanOwnedEntity>(stored.Entity))EntityManager.AddBuffer<PlanOwnedEntity>(stored.Entity);
    if(!EntityManager.HasBuffer<PlanBuiltRoad>(stored.Entity))EntityManager.AddBuffer<PlanBuiltRoad>(stored.Entity);
@@ -90,32 +91,42 @@ public partial class PlanSystem {
   Trace.Event("plan.demolition.recovery","id="+stored.Info.Number+" matched="+matched+" isolatedRoads="+isolated.Count+" roots="+result.Count);
   return result;
  }
+ HashSet<Entity> OtherCompoundObjects(StoredPlan stored)=>Saved.Where(p=>p.Entity!=stored.Entity).SelectMany(OwnedObjects).ToHashSet();
+ internal List<Entity> DirectDemolitionTargets(StoredPlan stored,IEnumerable<Entity> requested){
+  var verified=new HashSet<Entity>();
+  if(EntityManager.HasBuffer<PlanBuiltRoad>(stored.Entity))foreach(var road in EntityManager.GetBuffer<PlanBuiltRoad>(stored.Entity,true))verified.Add(road.Entity);
+  return PlanDeletionPolicy.CompoundTargets(requested,OwnedObjects(stored).ToHashSet(),OtherCompoundObjects(stored),verified,
+   e=>EntityManager.HasComponent<Game.Net.Edge>(e),e=>EntityManager.HasComponent<Game.Net.Node>(e),ExclusiveNode);
+ }
+ bool ExclusiveNode(Entity node,HashSet<Entity> edges){
+  if(!EntityManager.HasBuffer<Game.Net.ConnectedEdge>(node))return false;
+  foreach(var c in EntityManager.GetBuffer<Game.Net.ConnectedEdge>(node,true)){
+   var e=c.m_Edge;
+   if(EntityManager.Exists(e)&&!EntityManager.HasComponent<Deleted>(e)&&!EntityManager.HasComponent<Temp>(e)&&!edges.Contains(e))return false;
+  }
+  return true;
+ }
  void BeginDemolition(){
+  if(demolitionCountdown>0)return;
   var stored=SelectedStored;var owned=OwnedObjects(stored);if(stored==null||owned.Count==0){Status="AP.NoOwnership";return;}
   Trace.Event("plan.demolition.request","id="+stored.Info.Number+" replacement="+ReplacingCompound(stored.Info.Number));
   RecoverLegacyInvisibleRoads(stored,owned);
-  var verified=new HashSet<Entity>();
-  if(EntityManager.HasBuffer<PlanBuiltRoad>(stored.Entity))foreach(var road in EntityManager.GetBuffer<PlanBuiltRoad>(stored.Entity,true))verified.Add(road.Entity);
-  var retained=owned.Where(e=>EntityManager.HasComponent<Game.Net.Edge>(e)&&!verified.Contains(e)).ToHashSet();
-  foreach(var node in owned.Where(e=>EntityManager.HasComponent<Game.Net.Node>(e))){
-   if(!EntityManager.HasBuffer<Game.Net.ConnectedEdge>(node)){retained.Add(node);continue;}
-   foreach(var edge in EntityManager.GetBuffer<Game.Net.ConnectedEdge>(node,true))if(EntityManager.Exists(edge.m_Edge)&&!EntityManager.HasComponent<Deleted>(edge.m_Edge)&&(!verified.Contains(edge.m_Edge)||!owned.Contains(edge.m_Edge))){retained.Add(node);break;}
-  }
-  if(ReplacingCompound(stored.Info.Number)&&retained.Any(e=>EntityManager.HasComponent<Game.Net.Edge>(e))){Status="AP.ReplacementProtectedRoad";return;}
-  owned.RemoveAll(retained.Contains);Trace.Event("plan.demolition.protectedRoads","retained="+retained.Count);
+  var targets=DirectDemolitionTargets(stored,owned);
+  if(ReplacingCompound(stored.Info.Number)&&owned.Except(targets).Any(e=>EntityManager.HasComponent<Game.Net.Edge>(e))){Status="AP.ReplacementProtectedRoad";return;}
+  Trace.Event("plan.demolition.protectedRoads","retained="+(owned.Count-targets.Count));
   EnsurePlanningCatalog();
-  if(EntityManager.HasComponent<PlanGrassWork>(stored.Entity))EntityManager.SetComponentData(stored.Entity,new PlanGrassWork{State=2});
   Open=true;SelectedPlan=-1;Focused=false;NativeAuditAvailable=false;Status="AP.NativeChecking";
-  var tool=World.GetOrCreateSystemManaged<ConstructionTool>();World.GetOrCreateSystemManaged<ToolSystem>().activeTool=tool;tool.PrepareDemolition(stored.Info.Number,owned);Revision++;
+  var tool=World.GetOrCreateSystemManaged<ConstructionTool>();World.GetOrCreateSystemManaged<ToolSystem>().activeTool=tool;tool.PrepareDemolition(stored.Info.Number,targets);Revision++;
+ }
+ internal void StopDemolishedGrass(StoredPlan stored){
+  if(EntityManager.HasComponent<PlanGrassWork>(stored.Entity))EntityManager.SetComponentData(stored.Entity,new PlanGrassWork{State=2});
  }
  void CompleteDemolition(string value){
   if(!int.TryParse(value,out int id))return;var stored=Saved.Find(p=>p.Info.Number==id);if(stored==null)return;
   if(EntityManager.HasBuffer<PlanOwnedEntity>(stored.Entity)){
-   var verified=new HashSet<Entity>();if(EntityManager.HasBuffer<PlanBuiltRoad>(stored.Entity))foreach(var road in EntityManager.GetBuffer<PlanBuiltRoad>(stored.Entity,true))verified.Add(road.Entity);
-   var owned=new HashSet<Entity>(OwnedObjects(stored));var buffer=EntityManager.GetBuffer<PlanOwnedEntity>(stored.Entity);
-   for(int i=buffer.Length-1;i>=0;i--){var entity=buffer[i].Entity;if(!owned.Contains(entity)||EntityManager.HasComponent<Game.Net.Edge>(entity)&&!verified.Contains(entity)){buffer.RemoveAt(i);continue;}
-    if(EntityManager.HasBuffer<Game.Net.ConnectedEdge>(entity)){bool shared=false;foreach(var edge in EntityManager.GetBuffer<Game.Net.ConnectedEdge>(entity,true))if((!owned.Contains(edge.m_Edge)||!verified.Contains(edge.m_Edge))&&EntityManager.Exists(edge.m_Edge)&&!EntityManager.HasComponent<Deleted>(edge.m_Edge))shared=true;if(shared)buffer.RemoveAt(i);}
-   }
+   var remaining=DirectDemolitionTargets(stored,OwnedObjects(stored)).ToHashSet();
+   var buffer=EntityManager.GetBuffer<PlanOwnedEntity>(stored.Entity);
+   for(int i=buffer.Length-1;i>=0;i--)if(!remaining.Contains(buffer[i].Entity))buffer.RemoveAt(i);
   }
   if(OwnedObjects(stored).Count>0){Status="AP.DemolitionIncomplete";CancelCompoundReplacement();Revision++;return;}
   if(FinishCompoundReplacement(stored))return;
@@ -209,6 +220,15 @@ public partial class ConstructionTool {
   Trace.Event("plan.demolition.preview","id="+demolitionPlan+" definitions="+definitions.Count);
  }
  bool ValidateDemolition(out string detail){
+  // Ordinary demolition discards the highlighted native preview. Only replacement
+  // can apply its Temp deletions, so only that route validates collateral changes.
+  if(!Plans.ReplacingCompound(demolitionPlan)){
+   var stored=Plans.Saved.Find(p=>p.Info.Number==demolitionPlan);
+   var count=stored==null?0:Plans.DirectDemolitionTargets(stored,demolitionTargets).Count;
+   if(count==0&&stored!=null)count=Plans.RecoverIsolatedPlannedRoads(stored,record:false).Count;
+   Metrics.Clear();Metrics["DeleteObjects"]=count;Notice="";detail="directTargets="+count;
+   return count>0;
+  }
   ClearEvidence();int deleted=0,foreign=0,errors=0;var foreignKinds=new int[7];var covered=new HashSet<Entity>();temps.CompleteDependency();
   using(var entities=temps.ToEntityArray(Allocator.Temp))foreach(var e in entities){
    var t=EntityManager.GetComponentData<Temp>(e);if(EntityManager.HasComponent<Error>(e)){errors++;TraceErrors(e);}
@@ -223,24 +243,18 @@ public partial class ConstructionTool {
  // Explicit recovery path: discard native preview (including foreign deletions),
  // then mark only surviving recorded compound roots for native deletion cleanup.
  int forceDemolitionStage;
- internal bool CanForceDemolition=>Demolishing&&submitted&&!committed&&!applyRequested&&forceDemolitionStage==0&&frame>=8;
- internal void RequestForceDemolition(){if(CanForceDemolition)forceDemolitionStage=1;}
- bool ForceNodeExclusive(Entity node,HashSet<Entity> edges){
-  if(!EntityManager.HasBuffer<Game.Net.ConnectedEdge>(node))return false;
-  foreach(var c in EntityManager.GetBuffer<Game.Net.ConnectedEdge>(node,true))if(Live(c.m_Edge)&&!edges.Contains(c.m_Edge))return false;
-  return true;
- }
+ internal bool CanForceDemolition=>!Valid&&CanDeleteDirectly&&Plans.Status!="AP.NoDemolitionTargets";
+ bool CanDeleteDirectly=>Demolishing&&submitted&&!committed&&!applyRequested&&forceDemolitionStage==0&&frame>=8;
+ internal void RequestForceDemolition(){if(CanDeleteDirectly)forceDemolitionStage=1;}
+
  void AdvanceForceDemolition(){
   if(forceDemolitionStage==1){ClearDefinitions();applyMode=ApplyMode.Clear;forceDemolitionStage=2;return;}
   var stored=Plans.Saved.Find(p=>p.Info.Number==demolitionPlan);
   if(stored==null){forceDemolitionStage=0;return;}
   var recovered=Plans.RecoverIsolatedPlannedRoads(stored);foreach(var road in recovered)demolitionTargets.Add(road);
-  var owned=new HashSet<Entity>(Plans.OwnedObjects(stored));
-  var other=new HashSet<Entity>(Plans.Saved.Where(p=>p.Entity!=stored.Entity).SelectMany(p=>Plans.OwnedObjects(p)));
-  var targets=PlanDeletionPolicy.ForceTargets(demolitionTargets,owned,other,Live).ToList();
-  // Re-evaluate shared nodes against the actual final edge set before mutation.
-  var edges=new HashSet<Entity>(targets.Where(e=>EntityManager.HasComponent<Game.Net.Edge>(e)));
-  targets.RemoveAll(e=>EntityManager.HasComponent<Game.Net.Node>(e)&&!ForceNodeExclusive(e,edges));
+  var targets=Plans.DirectDemolitionTargets(stored,demolitionTargets);
+  if(targets.Count==0){forceDemolitionStage=0;Valid=false;Status("AP.NoDemolitionTargets");return;}
+  Plans.StopDemolishedGrass(stored);
   var refresh=new HashSet<Entity>();
   foreach(var e in targets)if(EntityManager.HasComponent<Game.Net.Edge>(e)){var edge=EntityManager.GetComponentData<Game.Net.Edge>(e);refresh.Add(edge.m_Start);refresh.Add(edge.m_End);}
   foreach(var node in refresh.ToList())if(EntityManager.Exists(node)&&EntityManager.HasBuffer<Game.Net.ConnectedEdge>(node))foreach(var edge in EntityManager.GetBuffer<Game.Net.ConnectedEdge>(node,true))refresh.Add(edge.m_Edge);

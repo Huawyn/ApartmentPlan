@@ -33,10 +33,7 @@ public partial class PlanSystem {
  // Never dispatch demolition or modify any constructed entity from this path.
  void RemoveSavedListing(StoredPlan plan){
   if(HasOwnedObjects(plan)||IsBuilt(plan)){
-   var state=new PlanListState{Hidden=1};
-   if(EntityManager.HasComponent<PlanListState>(plan.Entity))EntityManager.SetComponentData(plan.Entity,state);
-   else EntityManager.AddComponentData(plan.Entity,state);
-   plan.Hidden=true;
+   SetLibraryState(plan,PlanLibraryState.Removed);
   }else{EntityManager.DestroyEntity(plan.Entity);Saved.Remove(plan);}
  }
  const int DraftDeletion=-2;

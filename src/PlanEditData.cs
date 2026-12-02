@@ -37,10 +37,12 @@ public sealed class PlanEditSummary {
 // existing ECS buffer word, preserving the registered city component layout.
 public static class PlanArchive {
  public const int Tag=-180,Limit=5_120_000;
+ const int CompoundTag=-184;
+ public static bool IsArchive(int tag)=>tag==Tag||tag==CompoundTag;
  public static void CheckSize(int bytes){
   if(bytes>Limit)throw new PlanLimitException("AP.LimitEditBytes",bytes,Limit);
  }
- static int Words(int bytes)=>(bytes+3)/4;
+ static int Words(int bytes)=>bytes/4+(bytes%4==0?0:1);
  static void Pack(int[] words,int start,byte[] bytes){
   for(int i=0;i<bytes.Length;i++)words[start+i/4]|=bytes[i]<<((i%4)*8);
  }
@@ -53,7 +55,9 @@ public static class PlanArchive {
   return bytes;
  }
  public static int[] Encode(PlanEditData data,byte[] json){
-  CheckSize(json.Length);
+  CheckSize(json.Length);return EncodeCompound(data,json);
+ }
+ public static int[] EncodeCompound(PlanEditData data,byte[] json){
   var header=Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(PlanEditSummary.From(data),PlanEditCodec.Settings));
   byte[] compressed;
   using(var output=new System.IO.MemoryStream()){
@@ -61,26 +65,35 @@ public static class PlanArchive {
    compressed=output.ToArray();
   }
   var words=new int[4+Words(header.Length)+Words(compressed.Length)];
-  words[0]=Tag;words[1]=header.Length;words[2]=compressed.Length;words[3]=json.Length;
+  words[0]=json.Length>Limit||header.Length>Limit||compressed.Length>Limit+4096?CompoundTag:Tag;words[1]=header.Length;words[2]=compressed.Length;words[3]=json.Length;
   Pack(words,4,header);Pack(words,4+Words(header.Length),compressed);return words;
  }
  static void Validate(Func<int,int> word,int count){
-  if(count<4||word(0)!=Tag||word(1)<=0||word(1)>Limit||word(2)<=0||word(2)>Limit+4096||
-     word(3)<=0||word(3)>Limit||count!=4+Words(word(1))+Words(word(2)))throw new System.IO.InvalidDataException();
+  if(count<4||!IsArchive(word(0))||word(1)<=0||word(2)<=0||word(3)<=0||
+     count!=4L+Words(word(1))+Words(word(2)))throw new System.IO.InvalidDataException();
+  if(word(0)==Tag&&(word(1)>Limit||word(2)>Limit+4096||word(3)>Limit))throw new System.IO.InvalidDataException();
  }
  public static PlanEditSummary Header(Func<int,int> word,int count){
   Validate(word,count);
   return JsonConvert.DeserializeObject<PlanEditSummary>(Encoding.UTF8.GetString(Unpack(word,4,word(1))),PlanEditCodec.Settings);
  }
  public static PlanEditData Read(Func<int,int> word,int count){
-  Validate(word,count);var json=new byte[word(3)];
+  Validate(word,count);int expected=word(3);
   using(var input=new System.IO.MemoryStream(Unpack(word,4+Words(word(1)),word(2))))
   using(var stream=new System.IO.Compression.GZipStream(input,System.IO.Compression.CompressionMode.Decompress)){
-   int offset=0;
-   while(offset<json.Length){int n=stream.Read(json,offset,json.Length-offset);if(n==0)throw new System.IO.EndOfStreamException();offset+=n;}
-   if(stream.ReadByte()!=-1)throw new System.IO.InvalidDataException();
+   // Grow from actual output for large city records. An invalid length in a save
+   // must never allocate that many bytes before the gzip data is checked.
+   using(var output=new System.IO.MemoryStream(expected<=Limit?expected:0)){
+    var chunk=new byte[Math.Min(8192,expected)];
+    int n;
+    while((n=stream.Read(chunk,0,chunk.Length))>0){
+     if(output.Length+n>expected)throw new System.IO.InvalidDataException();
+     output.Write(chunk,0,n);
+    }
+    if(output.Length!=expected)throw new System.IO.InvalidDataException();
+    return PlanEditCodec.Decode(output.GetBuffer(),expected);
+   }
   }
-  return PlanEditCodec.Decode(json);
  }
 }
 sealed class PlanFieldContract:DefaultContractResolver {
@@ -89,6 +102,7 @@ sealed class PlanFieldContract:DefaultContractResolver {
 public static class PlanEditCodec {
  public static readonly JsonSerializerSettings Settings=new JsonSerializerSettings{ContractResolver=new PlanFieldContract(),MaxDepth=64};
  public static byte[] Encode(PlanEditData data)=>Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(data,Settings));
- public static PlanEditData Decode(byte[] bytes)=>JsonConvert.DeserializeObject<PlanEditData>(Encoding.UTF8.GetString(bytes),Settings);
+ public static PlanEditData Decode(byte[] bytes)=>Decode(bytes,bytes.Length);
+ public static PlanEditData Decode(byte[] bytes,int length)=>JsonConvert.DeserializeObject<PlanEditData>(Encoding.UTF8.GetString(bytes,0,length),Settings);
 }
 }

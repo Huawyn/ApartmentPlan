@@ -41,10 +41,15 @@ static class PlanEditTests {
   var compoundHeader=PlanArchive.Header(i=>compoundWords[i],compoundWords.Length);
   Check(compoundHeader.Pending&&compoundHeader.Buildings==2*plan.Parcels.Count(q=>q.Kind==0)&&
    PlanArchive.Read(i=>compoundWords[i],compoundWords.Length).Pending.NativeCommitted,"compound history and pending construction survive migration");
-  var ids=Enumerable.Range(1,256).ToArray();
-  Check(PlanDeletionPolicy.OldestForNewPlan(ids.Take(255),256,i=>i,i=>true).Count==0&&
-   PlanDeletionPolicy.OldestForNewPlan(ids,256,i=>i,i=>i>5).SequenceEqual(new[]{6})&&
-   PlanDeletionPolicy.OldestForNewPlan(ids,256,i=>i,i=>false).Count==0,"256th slot available; 257th honors protected plans");
+  large.Draft.Diagnostics+="x";
+  var largeJson=PlanEditCodec.Encode(large);
+  var placed=PlanArchive.EncodeCompound(large,largeJson);
+  Check(largeJson.Length==5_120_001&&placed[0]!=PlanArchive.Tag&&PlanArchive.IsArchive(placed[0]),"large compound is independent of former plan size limit");
+  Check(PlanArchive.Header(i=>placed[i],placed.Length).Name==large.Name&&
+   PlanEditCodec.Encode(PlanArchive.Read(i=>placed[i],placed.Length)).SequenceEqual(largeJson),"large placed compound reloads with its edit data");
+  placed[3]=int.MaxValue;
+  try{PlanArchive.Read(i=>placed[i],placed.Length);throw new Exception("Inflated length accepted");}catch(System.IO.InvalidDataException){}
+  LibrarySlots();
   var grid=new PlanPickGrid();
   for(int y=0;y<16;y++)for(int x=0;x<16;x++)grid.Add(y*16+x,new Parcel{X=(x-8)*256+10,Y=(y-8)*256+10,W=100,D=100});
   for(int y=0;y<16;y++)for(int x=0;x<16;x++){
@@ -64,6 +69,21 @@ static class PlanEditTests {
  }
  static void CheckPick(List<int> found,int expected){
   if(found.Count!=1||found[0]!=expected)throw new Exception("Spatial index lost or added a plan");
+ }
+ public static void LibrarySlots(){
+  var states=Enumerable.Repeat(PlanLibraryState.Unlisted,300).Concat(Enumerable.Repeat(PlanLibraryState.Legacy,256)).ToList();
+  states.Add(PlanLibraryState.Removed);
+  Check(PlanListState.HasSlot(states,out int used)&&used==0,"built, legacy and removed entries take no new slots");
+  states.AddRange(Enumerable.Repeat(PlanLibraryState.Saved,255));
+  Check(PlanListState.HasSlot(states,out used)&&used==255,"last explicit save fits");
+  states.Add(PlanLibraryState.Saved);
+  Check(!PlanListState.HasSlot(states,out used)&&used==256,"257th explicit save refused without eviction");
+  states[states.Count-1]=PlanLibraryState.Removed;
+  Check(PlanListState.HasSlot(states,out used)&&used==255,"removing a listing frees one slot");
+  foreach(var state in new[]{PlanLibraryState.Saved,PlanLibraryState.Removed,PlanLibraryState.Unlisted}){
+   var io=new Codec();new PlanListState{Hidden=(int)state}.Serialize(io);io.Reset();
+   var restored=new PlanListState();restored.Deserialize(io);Check(restored.Hidden==(int)state,"library state survives city serialization");
+  }
  }
  static void Benchmark(PlanEditData sample){
   const int count=256;

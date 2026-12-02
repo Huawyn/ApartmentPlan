@@ -35,7 +35,7 @@ public partial class ConstructionTool:ToolBaseSystem {
  protected override void OnCreate(){base.OnCreate();temps=GetEntityQuery(ComponentType.ReadOnly<Temp>(),ComponentType.Exclude<Deleted>());}
  protected override void OnStartRunning(){base.OnStartRunning();RunGeneration++;ClearWarnings();ClearEvidence();if(Plans!=null){Plans.NativeFailureSnapshot=null;Plans.NativeFailureEvidence=null;}failureStage=0;forceDemolitionStage=0;preexistingRoadIndex=new SpatialLookup<PlanBezier>(64);ResetProgress();demolitionPrompted=false;villaStage=0;roadWaitFrames=roadStableFrames=0;roadSignature=-1;stagedRoads.Clear();frame=0;attachmentPass=0;surfacePass=0;submitted=false;applyRequested=false;committed=false;Valid=false;Report="";Notice="";Metrics.Clear();expectedPavement.Clear();appliedPavement.Clear();pavementPrefab=Entity.Null;expectedTrees.Clear();appliedTrees.Clear();expected.Clear();expectedBays.Clear();bayDefinitions.Clear();appliedBuildings.Clear();appliedBays.Clear();OwnedEntities.Clear();previewRefreshAt=0;StartDemolitionRequest();}
  protected override void OnStopRunning(){RunGeneration++;ClearWarnings();ClearEvidence();failureStage=0;forceDemolitionStage=0;previewRefreshAt=0;ClearDefinitions();applyMode=ApplyMode.Clear;Valid=false;Demolishing=false;requestedDemolition=-1;requestedDemolitionTargets=null;if(!committed){Report="";Notice="";}base.OnStopRunning();}
- internal void Apply(){if(Valid&&!committed){ResetProgress();applyRequested=true;}}
+ internal void Apply(bool confirmedReplacement=false){if(Demolishing&&(!confirmedReplacement||!Plans.ReplacingCompound(demolitionPlan)))return;if(Valid&&!committed){ResetProgress();applyRequested=true;}}
  void ClearDefinitions(){deferDefinitions=false;previewWork?.Dispose();previewWork=null;validation=null;foreach(var e in definitions)if(EntityManager.Exists(e))EntityManager.DestroyEntity(e);definitions.Clear();submittedConnections.Clear();submittedCourses.Clear();}
  int failureStage;
  void CaptureFailure(){
@@ -83,9 +83,31 @@ public partial class ConstructionTool:ToolBaseSystem {
     buildings=validation.Buildings;detail=validation.Detail;Valid=validation.Valid;
    }
    if(Valid)SetProgress(100);
-   Status(Valid?(Demolishing?"AP.DemolitionReady":"AP.NativeReady"):"AP.NativeBlocked",detail);
+   if(Demolishing&&!s.ReplacingCompound(demolitionPlan))Status(Valid?"AP.DemolitionReady":"AP.NoDemolitionTargets",detail);
+   else Status(Valid?(Demolishing?"AP.DemolitionReady":"AP.NativeReady"):"AP.NativeBlocked",detail);
    if(Demolishing&&Valid&&!demolitionPrompted){demolitionPrompted=true;s.Request("nativeConfirmDemolition");}
-   if(applyRequested){applyRequested=false;if(!Valid)return deps;if(!Demolishing&&(s.Draft?.Villa==true||s.Draft?.Tower==true)&&villaStage==0&&Plans?.Draft?.VillaExistingRoadsOnly!=true){CaptureOwnership();stagedRoads.AddRange(OwnedEntities);CheckpointRoads();ClearDefinitions();applyMode=ApplyMode.Apply;villaStage=1;frame=0;Valid=false;Status("AP.RoadStageWaiting");return deps;}if(!Demolishing){appliedBuildings.AddRange(buildings);CaptureOwnership();foreach(var building in appliedBuildings)World.GetOrCreateSystemManaged<CompoundGrowableProtection>().Include(building);}ClearDefinitions();applyMode=ApplyMode.Apply;committed=true;frame=0;Valid=false;if(Demolishing){s.NativeAuditAvailable=false;s.Request("nativeScheduleDemolition",demolitionPlan.ToString());Status("AP.DemolitionApplied");s.Sound(PlanSound.Demolish);}else{s.NativeCommitted=true;s.NativeAuditAvailable=true;s.Request("nativeRecordCommit");Status("AP.NativeApplied");s.Sound(PlanSound.Build);}}
+   if(applyRequested){
+    applyRequested=false;if(!Valid)return deps;
+    if(!Demolishing){
+     bool roadsFirst=(s.Draft.Villa||s.Draft.Tower)&&villaStage==0&&!s.Draft.VillaExistingRoadsOnly;
+     if(!roadsFirst)appliedBuildings.AddRange(buildings);
+     CaptureOwnership();
+     if(villaStage==0&&!s.CompoundApplying&&!s.StoreConstructionRecord()){Valid=false;return deps;}
+     if(!roadsFirst)foreach(var building in appliedBuildings)World.GetOrCreateSystemManaged<CompoundGrowableProtection>().Include(building);
+     CheckpointConstruction();
+     if(roadsFirst){
+      stagedRoads.AddRange(OwnedEntities);ClearDefinitions();applyMode=ApplyMode.Apply;
+      villaStage=1;frame=0;Valid=false;Status("AP.RoadStageWaiting");return deps;
+     }
+    }
+    ClearDefinitions();applyMode=ApplyMode.Apply;committed=true;frame=0;Valid=false;
+    if(Demolishing){
+     var stored=s.Saved.Find(p=>p.Info.Number==demolitionPlan);if(stored!=null)s.StopDemolishedGrass(stored);
+     s.NativeAuditAvailable=false;s.Request("nativeScheduleDemolition",demolitionPlan.ToString());Status("AP.DemolitionApplied");s.Sound(PlanSound.Demolish);
+    }else{
+     s.NativeAuditAvailable=true;s.Request("nativeRecordCommit");Status("AP.NativeApplied");s.Sound(PlanSound.Build);
+    }
+   }
   }catch(Exception error){RecordExceptionEvidence(error);Metrics["FailureFlags"]=1024;Metrics["Buildings"]=validation?.Buildings.Count??0;forceDemolitionStage=0;if(villaStage==1||villaStage==2)villaStage=4;Valid=false;applyRequested=false;previewRefreshAt=0;ClearDefinitions();applyMode=ApplyMode.Clear;submitted=true;frame=9;Notice=stagedRoads.Count>0?"AP.RoadStagePartial":"AP.Native.Details";Trace.Failure("construction.failed",error);Status("AP.NativeBlocked",error.Message);}
   return deps;
  }

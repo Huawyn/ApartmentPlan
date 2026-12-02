@@ -14,8 +14,8 @@ public partial class PlanSystem {
   "AP.ParkingDecalMissing","AP.ParkingDecalRecalculate","AP.AccessIncomplete","AP.ParkingAccessIncomplete",
   "AP.InvalidBoundary","AP.InvalidAsset","AP.EntranceFit","AP.CurveFit","AP.ZoneFit","AP.ManualRoadFit",
   "AP.ReplacementFit","AP.ReplacementFar","AP.ReplacementParking","AP.NoBuildingFit","AP.NeedBuildings",
-  "AP.LegacyUneditable","AP.LegacyBuild","AP.DemolitionIncomplete","AP.NoOwnership"};
- bool StatusError=>!LayoutPending&&!layoutDebounce.Pending&&(errorStatuses.Contains(Status)||Status.StartsWith("AP.Tower.",StringComparison.Ordinal)||Status=="AP.Villa.NoConnection"||Status=="AP.Villa.NoThrough"||Status=="AP.Villa.EmptyBlock"||Status.StartsWith("AP.Limit")||Draft?.ParkingAccessFailures>0||Draft?.RequiredAccessFailures>0);
+  "AP.LegacyUneditable","AP.LegacyBuild","AP.DemolitionIncomplete","AP.NoDemolitionTargets","AP.NoOwnership"};
+ bool StatusError=>InDemolition?errorStatuses.Contains(Status):!LayoutPending&&!layoutDebounce.Pending&&(errorStatuses.Contains(Status)||Status.StartsWith("AP.Tower.",StringComparison.Ordinal)||Status=="AP.Villa.NoConnection"||Status=="AP.Villa.NoThrough"||Status=="AP.Villa.EmptyBlock"||Status.StartsWith("AP.Limit")||Draft?.ParkingAccessFailures>0||Draft?.RequiredAccessFailures>0);
  void CopyDiagnostics(){
   try{
    var native=HasCurrentNativeReport?World.GetExistingSystemManaged<ConstructionTool>():null;

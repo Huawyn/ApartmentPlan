@@ -229,7 +229,7 @@
 }
 /* Shared panel baseline: calm dark surfaces, restrained outlines, one primary action.
    Shared compact sizes follow the game root rem. */
-.panel, .panel * { font-family:"Noto Sans KR",sans-serif; }
+.panel, .panel * { font-family:var(--fontFamily); }
 .panel { border:0; border-radius:20rem; font-size:var(--ap-text); background-color:rgba(24,25,30,.97); color:#eceef3; box-shadow:0 12rem 32rem rgba(0,0,0,.24); }
 .panel .header { padding:16rem var(--ap-inset); min-height:64rem; border:0; background:transparent; }
 .panel .header strong { font-size:var(--ap-title); letter-spacing:0; color:#f2f3f6; }
@@ -364,3 +364,16 @@
 .panel .flowNav>button,.panel .manageMenu>button,.panel .zoneTools>button,.panel .tools>button,.panel .editorRotation>button,.panel .patternChoices>button,.panel .treePlacement>button{box-sizing:border-box;align-self:stretch;height:auto;min-height:36rem;margin-top:0;margin-bottom:0;display:flex;align-items:center;justify-content:center}
 .panel .flowHead>div>button,.panel .roadModes>button,.panel .pages>button,.panel .headerActions>button.small{box-sizing:border-box;height:30rem;min-height:30rem;margin-top:0;margin-bottom:0;display:flex;align-items:center;justify-content:center}
 .panel .snaps>button,.panel .treeAges>button,.panel .planTabs>button{align-self:stretch;box-sizing:border-box;margin-top:0;margin-bottom:0}
+
+/* The native infoLayout owns the HUD inset, including gamepad mode. */
+.inspectorDock{display:flex;flex-direction:column;align-items:flex-start;max-width:580rem;pointer-events:none}
+.inspectorDock>[data-ap-inspector]{max-width:100%;pointer-events:auto}
+.compoundActions{display:flex;flex-direction:row;align-items:stretch}
+.compoundAction,.compoundDemolish{display:flex;align-items:center;justify-content:center;min-height:32rem;padding:5rem 8rem;font-size:var(--fontSizeS);line-height:1.15;border-radius:var(--panelRadiusInnerSIP)}
+.compoundAction{flex:1 1 0;min-width:0}
+.compoundAction+.compoundAction{margin-left:6rem}
+.compoundAction>.glyph,.compoundDemolish>.glyph{width:16rem;height:16rem;margin-right:6rem}
+.inspectorDock .compoundDemolish{width:100%;margin-top:6rem;background-color:#873539;color:#fff;border:1rem solid #bc5457}
+.inspectorDock .compoundDemolish:hover:not(:disabled),.inspectorDock .compoundDemolish:focus-visible{background-color:#a54146}
+.inspectorDock .compoundDemolish:active:not(:disabled){background-color:#69292e}
+.inspectorDock .compoundDemolish:disabled{background-color:#543a3e;border-color:#64464a;color:#c8afb0}

@@ -68,7 +68,7 @@ public partial class PlanSystem {
   if(command=="finish"||command=="finishEntrances") {if(mode!=Mode)Sound(PlanSound.Finish);}
   else if(command=="undo"&&count!=Boundary.Count+ZonePoints.Count+Entrances.Count+Roads.Count+RoadPoints.Count+Zones.Count)Sound(PlanSound.Remove);
   else if((command=="roadCancel"||command=="nativeCancel")&&(mode!=Mode||native))Sound(PlanSound.Cancel);
-  else if(command=="save"&&Status=="AP.Saved")Sound(PlanSound.Finish);
+  else if(command=="savePlacedPlan"&&Status=="AP.Saved")Sound(PlanSound.Finish);
   else if(Status!=status&&StatusError)Sound(PlanSound.Fail);
  }
  internal void Click(Unity.Mathematics.float3 position){
