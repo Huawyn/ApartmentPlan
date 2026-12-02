@@ -15,11 +15,28 @@ static class VillaTests {
   var o=new LayoutOptions{Villa=true,VillaExistingRoads=existing,ParkingAisle=8,Road=16};
   var p=Layout.Generate(boundary,new Point[0],assets,o,null,null);
   if(!p.VillaExistingRoadsOnly||p.Parcels.Count(r=>r.Kind==0)<30||p.RequiredAccessFailures!=0)throw new Exception("existing road placement failed: "+p.Diagnostics+" buildings="+p.Parcels.Count+" failures="+p.RequiredAccessFailures);
-  if(ConstructionCurves.Create(p).Count!=0||p.Parcels.Any(r=>r.Kind!=0))throw new Exception("existing roads submitted for construction");
+  var newAlleys=ConstructionCurves.Create(p);
+  if(newAlleys.Count==0||newAlleys.Count!=p.ConstructionRoutes.Count||
+     newAlleys.Any(c=>!new[]{c.Curve.A,c.Curve.D}.All(q=>existing.Any(r=>r.Curves.Any(v=>(v.At(v.Parameter(q))-q).Length<.02)))))
+   throw new Exception("open interior streets should accept only connected new alleys");
   if(p.VillaRoadDensity<=0)throw new Exception("missing density");
-  var restored=JsonConvert.DeserializeObject<Plan>(JsonConvert.SerializeObject(p));if(ConstructionCurves.Create(restored).Count!=0)throw new Exception("reference-only flag lost on save");
-  File.WriteAllText("docs/villa-existing-033.json",JsonConvert.SerializeObject(p));
-  Console.WriteLine("PASS existing roads: buildings="+p.Parcels.Count+" newRoads=0 density="+p.VillaRoadDensity);
+  var restored=JsonConvert.DeserializeObject<Plan>(JsonConvert.SerializeObject(p));
+  if(ConstructionCurves.Create(restored).Count!=newAlleys.Count)throw new Exception("interior alley routes lost on save");
+  Console.WriteLine("PASS open interior streets: buildings="+p.Parcels.Count(r=>r.Kind==0)+" alleys="+newAlleys.Count);
+  // A closed city grid owns only its three added alleys after a save/load.
+  var grid=new[]{new Point(0,0),new Point(240,0),new Point(240,144),new Point(0,144)};
+  var gridRoads=new List<PlanRoute>();
+  for(int i=0;i<grid.Length;i++){
+   var a=grid[i];var b=grid[(i+1)%grid.Length];var t=VillaGeometry.Unit(b-a);var outside=new Point(t.Y,-t.X)*8;
+   gridRoads.Add(Road(a+outside-t*10,b+outside+t*10,14));
+  }
+  foreach(double x in new[]{80d,160d})gridRoads.Add(Road(new Point(x,-13),new Point(x,157),8));
+  foreach(var r in gridRoads)r.Points=VillaGeometry.Sample(r.Curves[0],2);
+  var gridOptions=new LayoutOptions{Villa=true,VillaExistingRoads=gridRoads,ParkingAisle=8,Road=16};
+  var blockPlan=Layout.Generate(grid,new[]{new Point(120,0)},assets,gridOptions,null,null);
+  var savedGrid=JsonConvert.DeserializeObject<Plan>(JsonConvert.SerializeObject(blockPlan));
+  if(blockPlan.RequiredAccessFailures!=0||savedGrid.ReferenceStreetsOnly()||ConstructionCurves.Create(savedGrid).Count!=3||
+    savedGrid.Parcels.Count(r=>r.Kind==0)!=105)throw new Exception("Block alley construction or roundtrip failed: "+blockPlan.Diagnostics);
   var gates=new List<VillaConnection>{new VillaConnection{Boundary=new Point(100,0),Road=new Point(100,-8),Tangent=new Point(1,0),Manual=true}};
   o=new LayoutOptions{Villa=true,VillaCentralRoad=false,VillaConnections=gates,ParkingAisle=8,Road=16};
   var alley=Layout.Generate(boundary,new[]{gates[0].Boundary},assets,o,null,null);
@@ -29,6 +46,15 @@ static class VillaTests {
   o.VillaExistingRoads=new List<PlanRoute>{Road(new Point(-20,-8),new Point(220,-8),8)};
   var outer=Layout.Generate(boundary,new[]{gates[0].Boundary},assets,o,null,null);if(outer.VillaExistingRoadsOnly)throw new Exception("external road mistaken for interior");
   Console.WriteLine("PASS external road excluded");
+  var block=new[]{new Point(0,0),new Point(112,0),new Point(112,46),new Point(0,46)};
+  var streets=new List<PlanRoute>();
+  for(int i=0;i<block.Length;i++){
+   var a=block[i];var b=block[(i+1)%block.Length];var t=VillaGeometry.Unit(b-a);var offset=new Point(t.Y,-t.X)*9;
+   var road=Road(a+offset-t*10,b+offset+t*10,16);road.Points=VillaGeometry.Sample(road.Curves[0],2);streets.Add(road);
+  }
+  var fronted=Layout.Generate(block,new Point[0],assets,new LayoutOptions{Villa=true,VillaExistingRoads=streets},null,null);
+  if(!fronted.VillaExistingRoadsOnly||fronted.Parcels.Count<8||fronted.RequiredAccessFailures!=0||ConstructionCurves.Create(fronted).Count!=0)throw new Exception("Perimeter street frontage failed");
+  Console.WriteLine("PASS existing perimeter streets support buildings without new roads");
   o.VillaCentralRoad=true;o.VillaExistingRoads.Clear();
   var single=Layout.Generate(boundary,new[]{gates[0].Boundary},assets,o,null,null);
   if(single.RequiredAccessFailures!=0||single.VillaThrough||!single.Parcels.Any(r=>r.Kind==0))throw new Exception("single entrance fallback blocked");

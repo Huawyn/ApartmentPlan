@@ -44,6 +44,9 @@ public static class VillaRoadRules {
   if(best==null)return false;foreach(var e in best){e.Use="main";e.Width=width;}return true;
  }
  public static List<List<Point>> EmptyBlocks(Plan plan,IList<ConstructionEdge> edges){
+  return Faces(plan,edges,true);
+ }
+ internal static List<List<Point>> Faces(Plan plan,IList<ConstructionEdge> edges,bool emptyOnly){
   var adjacent=new Dictionary<(long,long),List<Point>>();var positions=new Dictionary<(long,long),Point>();
   foreach(var e in edges)foreach(var pair in new[]{Tuple.Create(e.A,e.B),Tuple.Create(e.B,e.A)}){var k=ConstructionGraph.RoundedNode(pair.Item1);positions[k]=pair.Item1;if(!adjacent.ContainsKey(k))adjacent[k]=new List<Point>();if(!adjacent[k].Any(q=>ConstructionGraph.RoundedNode(q)==ConstructionGraph.RoundedNode(pair.Item2)))adjacent[k].Add(pair.Item2);}
   foreach(var k in adjacent.Keys.ToArray()){var p=positions[k];adjacent[k]=adjacent[k].OrderBy(q=>Math.Atan2(q.Y-p.Y,q.X-p.X)).ToList();}
@@ -54,7 +57,7 @@ public static class VillaRoadRules {
     var directed=(ConstructionGraph.RoundedNode(a),ConstructionGraph.RoundedNode(b));if(!seen.Add(directed)){closed=directed==start;break;}face.Add(a);
     var neighbours=adjacent[ConstructionGraph.RoundedNode(b)];int reverse=neighbours.FindIndex(q=>ConstructionGraph.RoundedNode(q)==ConstructionGraph.RoundedNode(a));if(reverse<0)break;var next=neighbours[(reverse+neighbours.Count-1)%neighbours.Count];a=b;b=next;
    }
-   if(closed&&face.Count>=3&&Layout.SignedArea(face)>1&&!houses.Any(h=>Layout.Inside(h,face)))result.Add(face);
+   if(closed&&face.Count>=3&&Layout.SignedArea(face)>1&&(!emptyOnly||!houses.Any(h=>Layout.Inside(h,face))))result.Add(face);
   }return result;
  }
 }

@@ -40,7 +40,7 @@ public partial class ConstructionTool {
   if(EntityManager.HasComponent<Temp>(edge)&&EntityManager.GetComponentData<Temp>(edge).m_Original!=Entity.Null&&!plan.VillaExistingRoadsOnly)return false;
   var curve=EntityManager.GetComponentData<Game.Net.Curve>(edge).m_Bezier;var mid=MathUtils.Position(curve,.5f);var world=new Point(mid.x,mid.z);
   if(!plan.VillaExistingRoadsOnly&&!Layout.Inside(world,plan.Boundary))return false;var local=plan.Local(world);
-  foreach(var route in plan.Routes){for(int i=1;i<route.Points.Count;i++)if((VillaGeometry.Nearest(local,route.Points[i-1],route.Points[i])-local).Length<1)return true;
+  foreach(var route in plan.Routes.Concat(plan.ConstructionRoutes)){for(int i=1;i<route.Points.Count;i++)if((VillaGeometry.Nearest(local,route.Points[i-1],route.Points[i])-local).Length<1)return true;
    foreach(var c in route.Curves??new List<PlanBezier>())if((c.At(c.Parameter(local))-local).Length<1)return true;
   }return false;
  }
@@ -148,8 +148,8 @@ public partial class ConstructionTool {
   bool requireRoad=Mod.Options.RequireBuildingRoad||World.GetExistingSystemManaged<PlanSystem>()?.Draft?.Villa==true;
    Notice=requireRoad&&roadCandidates!=buildings.Count?"AP.Native.FrontageNeeded":aisleCandidates!=expectedBays.Count?"AP.Native.ParkingNeeded":"AP.Native.ParkingPending";
   Metrics["FailureFlags"]=(requireRoad&&roadCandidates!=buildings.Count?32:0)|(appliedBays.Count!=expectedBays.Count?64:0)|(attached!=expectedBays.Count||aisleCandidates!=expectedBays.Count?128:0)|(errors>0||!m_ErrorQuery.IsEmptyIgnoreFilter?256:0);
-  if((Plans?.Draft?.Villa==true||Plans?.Draft?.Tower==true)&&villaStage==0&&Plans?.Draft?.VillaExistingRoadsOnly!=true){Notice="AP.RoadStageHint";result.Valid=edges>0&&errors==0&&m_ErrorQuery.IsEmptyIgnoreFilter;Metrics["FailureFlags"]=(edges==0?512:0)|(errors>0||!m_ErrorQuery.IsEmptyIgnoreFilter?256:0);yield break;}
-  result.Valid=(expected.Count>0||Plans?.CompoundApplying==true&&(expectedBays.Count>0||edges>0))&&(!requireRoad||roadCandidates==buildings.Count)&&appliedBays.Count==expectedBays.Count&&attached==expectedBays.Count&&aisleCandidates==expectedBays.Count&&(Plans?.Draft?.VillaExistingRoadsOnly==true||Plans?.CompoundApplying==true&&roadCandidates==expected.Count||edges>0||villaStage>=2&&stagedRoads.Any(e=>Live(e)&&EntityManager.HasComponent<Game.Net.Edge>(e)))&&errors==0&&m_ErrorQuery.IsEmptyIgnoreFilter;
+  if((Plans?.Draft?.Villa==true||Plans?.Draft?.Tower==true)&&villaStage==0&&Plans?.Draft?.ReferenceStreetsOnly()!=true){Notice="AP.RoadStageHint";result.Valid=edges>0&&errors==0&&m_ErrorQuery.IsEmptyIgnoreFilter;Metrics["FailureFlags"]=(edges==0?512:0)|(errors>0||!m_ErrorQuery.IsEmptyIgnoreFilter?256:0);yield break;}
+  result.Valid=(expected.Count>0||Plans?.CompoundApplying==true&&(expectedBays.Count>0||edges>0))&&(!requireRoad||roadCandidates==buildings.Count)&&appliedBays.Count==expectedBays.Count&&attached==expectedBays.Count&&aisleCandidates==expectedBays.Count&&(Plans?.Draft?.ReferenceStreetsOnly()==true||Plans?.CompoundApplying==true&&roadCandidates==expected.Count||edges>0||villaStage>=2&&stagedRoads.Any(e=>Live(e)&&EntityManager.HasComponent<Game.Net.Edge>(e)))&&errors==0&&m_ErrorQuery.IsEmptyIgnoreFilter;
   if(!result.Valid&&Metrics["FailureFlags"]==0)Metrics["FailureFlags"]=512;
  }
  bool PreviewExists(Entity e)=>EntityManager.Exists(e)&&!EntityManager.HasComponent<Deleted>(e)&&EntityManager.HasComponent<Temp>(e)&&(EntityManager.GetComponentData<Temp>(e).m_Flags&TempFlags.Delete)==0;

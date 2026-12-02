@@ -4,7 +4,6 @@ $localTimingEnabled=-not $PublicRelease
 $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
- New-Item -ItemType Directory -Force package,docs | Out-Null
  node tests/release-logging.test.cjs
  if($LASTEXITCODE -ne 0){throw 'Release logging guard failed'}
  dotnet run --project tests/Logging/Logging.csproj -c Release
@@ -30,16 +29,6 @@ try {
  Copy-Item README.md,TRANSLATING.md,NOTICE.md package -Force
  $suffix=if($localTimingEnabled){"-local-diagnostics"}else{""}
  if($localTimingEnabled){Set-Content package/LOCAL-DIAGNOSTICS-DO-NOT-PUBLISH.txt "Local stage timing enabled. Rebuild with -PublicRelease before public release."}elseif(Test-Path package/LOCAL-DIAGNOSTICS-DO-NOT-PUBLISH.txt){Remove-Item -LiteralPath package/LOCAL-DIAGNOSTICS-DO-NOT-PUBLISH.txt}
- Compress-Archive -Path package/* -DestinationPath "ApartmentPlan-0.1.187$suffix.zip" -Force
- Write-Output 'ApartmentPlan 0.1.187 built and packaged. Game runtime not verified.'
+ Compress-Archive -Path package/* -DestinationPath "ApartmentPlan-0.1.195$suffix.zip" -Force
+ Write-Output 'ApartmentPlan 0.1.195 built and packaged. Game runtime not verified.'
 } finally {Pop-Location}
-
-
-
-
-
-
-
-
-
-

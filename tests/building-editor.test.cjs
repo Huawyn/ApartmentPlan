@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
-const ts=require('../ui/node_modules/typescript');
+const ts=require('../../CopyIt/ui/node_modules/typescript');
 const source=fs.readFileSync(path.join(__dirname,'../ui/src/index.tsx'),'utf8')+'\nexport {Panel,NameLabels};';
 const code=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
 const calls=[],assets=[{Id:'a',Name:'A',Width:48,Depth:32,Homes:10},{Id:'b',Name:'B',Width:96,Depth:24,Homes:20},{Id:'c',Name:'C',Width:32,Depth:24,Homes:10}];

@@ -170,7 +170,7 @@ public partial class ConstructionTool {
   OwnedEntities.Clear();OwnedEntities.AddRange(stagedRoads.Where(Live));OwnedEntities.AddRange(appliedTrees);OwnedEntities.AddRange(appliedBuildings);OwnedEntities.AddRange(appliedBays);OwnedEntities.AddRange(appliedPavement);
   int unverified=0;var planned=submittedCourses.GroupBy(c=>c.Prefab).ToDictionary(g=>g.Key,g=>g.Select(c=>RoadCurve(c.Curve)).ToArray());
   using(var entities=temps.ToEntityArray(Allocator.Temp))foreach(var e in entities){
-   if(Plans?.Draft?.VillaExistingRoadsOnly==true)continue;
+   if(Plans?.Draft?.ReferenceStreetsOnly()==true)continue;
    var t=EntityManager.GetComponentData<Temp>(e);
    // Existing roads (including their split/replacement previews) are never owned.
    if(!CompoundRoadPolicy.CaptureCandidate(t.m_Original!=Entity.Null,(t.m_Flags&TempFlags.Delete)!=0,(t.m_Flags&TempFlags.Replace)!=0,EntityManager.HasComponent<Owner>(e),EntityManager.HasComponent<Game.Net.Node>(e),(t.m_Flags&TempFlags.Combine)!=0))continue;

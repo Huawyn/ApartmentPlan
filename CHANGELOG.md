@@ -1,3 +1,13 @@
+# 0.1.195
+
+## 한국어
+- Cities: Skylines II 1.7.0f1 호환판입니다.
+- 기존 도로가 있는 빌라 부지에서 빈 블록을 활용합니다. 빌라 메인 도로 선택과 긴 단지 이름, 세부 조절 패널 스크롤도 개선했습니다.
+
+## English
+- Compatibility update for Cities: Skylines II 1.7.0f1.
+- Villas can fill more space between existing streets. This update also fixes villa main road selection, shortens new villa names, and improves scrolling in the detailed settings panel.
+
 # 0.1.187
 
 ## 한국어

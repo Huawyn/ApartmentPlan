@@ -23,7 +23,7 @@
 
 .assetList{justify-content:flex-start}.asset{margin-right:1.333333%}.asset:nth-child(4n){margin-right:0}
 
-.networkList {max-height:310rem;overflow-y:auto;margin-bottom:8rem;}
+.networkList {margin-bottom:8rem;}
 .networkList button {color:#edf4fa !important;}
 .networkLabel{display:flex;flex-direction:column;flex:1;min-width:0;margin-right:8rem}.networkLabel>small{display:block;color:#aebcc7;font-size:10rem;margin-bottom:3rem}.networkLabel>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11rem}.networkWidth{display:block;flex-shrink:0;white-space:nowrap;font-size:11rem;min-width:34rem;text-align:right}
 
@@ -334,7 +334,10 @@
 .panel.wide .workspace .body{display:block;padding:8rem 12rem 16rem}
 .tooltipText .tooltipMeasure { white-space:nowrap; word-break:normal; overflow-wrap:normal; }
 
-.panel.auxPanel{position:fixed;width:360rem;max-width:96vw;height:auto;z-index:110}.auxPanel .scrollViewport{flex:0 1 auto}
+.panel.auxPanel{position:fixed;right:auto;width:360rem;max-width:96vw;height:auto;max-height:none;z-index:110}
+.auxPanel>.header{flex-shrink:0}
+.auxViewport{width:100%;min-height:0;flex-shrink:0;overflow:hidden}
+.auxPanel .auxViewport>.scrollViewport{height:100%;max-height:100%;flex:none}
 .jumpRow{display:flex;padding:0 var(--ap-inset) 10rem}.jumpRow button{flex:1;margin-right:4rem;padding:6rem}.detailOpen{padding:5rem 10rem}
 .panel .headerActions{align-items:center}.panel .headerActions button.small{width:30rem;height:30rem;padding:0;display:flex;align-items:center;justify-content:center;margin-left:2rem}.headerActions .small .glyph{width:18rem;height:18rem}.headerActions button:nth-last-child(2) img{filter:sepia(1) saturate(3) hue-rotate(170deg)}.headerActions button:last-child img{filter:sepia(1) saturate(3) hue-rotate(300deg)}.panel .headerActions button:nth-last-child(2):hover{background:#29415b}.panel .headerActions button:last-child:hover{background:#542f39}
 .steps{align-items:center}.steps>span{justify-content:center;white-space:nowrap}.steps>.glyph{flex:0 0 12rem;width:12rem;height:12rem}
@@ -368,6 +371,7 @@
 /* The native infoLayout owns the HUD inset, including gamepad mode. */
 .inspectorDock{display:flex;flex-direction:column;align-items:flex-start;max-width:580rem;pointer-events:none}
 .inspectorDock>[data-ap-inspector]{max-width:100%;pointer-events:auto}
+.inspectorDock .inspectorTitle{display:block;flex:1 1 0;width:0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;word-break:normal;overflow-wrap:normal}
 .compoundActions{display:flex;flex-direction:row;align-items:stretch}
 .compoundAction,.compoundDemolish{display:flex;align-items:center;justify-content:center;min-height:32rem;padding:5rem 8rem;font-size:var(--fontSizeS);line-height:1.15;border-radius:var(--panelRadiusInnerSIP)}
 .compoundAction{flex:1 1 0;min-width:0}
@@ -377,3 +381,22 @@
 .inspectorDock .compoundDemolish:hover:not(:disabled),.inspectorDock .compoundDemolish:focus-visible{background-color:#a54146}
 .inspectorDock .compoundDemolish:active:not(:disabled){background-color:#69292e}
 .inspectorDock .compoundDemolish:disabled{background-color:#543a3e;border-color:#64464a;color:#c8afb0}
+
+/* Two fixed rows inside the outer panel scroll. Each cell owns its own width. */
+.panel .networkGrid {display:flex;flex-direction:column;width:100%;margin:4rem 0 8rem}
+.panel .networkRow {display:flex;align-items:stretch;width:100%;min-height:64rem}
+.panel .networkRow+.networkRow {margin-top:5rem}
+.panel .networkCell {flex:1 1 0;min-width:0}
+.panel .networkCell+.networkCell {margin-inline-start:5rem}
+.panel .networkCell>.asset {box-sizing:border-box;width:100%;min-width:0;height:64rem;min-height:64rem;padding:4rem 3rem;margin:0}
+.panel .networkGrid .assetImage {width:24rem;height:24rem;margin-bottom:1rem}
+.panel .networkGrid .assetName {height:21rem;line-height:10.5rem;font-size:8.5rem;word-break:normal}
+.panel .networkGrid .assetSize {font-size:8.5rem;line-height:10.5rem;margin-top:1rem;max-width:100%;overflow:hidden}
+.inlineMeasure,.panel .assetSize,.panel .networkWidth,.panel .rowValue,.panel .quantity,.panel .diagramCaption {
+ white-space:nowrap;word-break:normal;overflow-wrap:normal;flex-shrink:0
+}
+.inlineMeasure {display:inline-block;max-width:100%}
+.panel .rowValue {flex:0 0 auto;width:auto;min-width:60rem;margin-inline-start:8rem}
+.panel .rowTrack {box-sizing:border-box;height:auto}
+.panel .oneSlider {height:auto}
+.panel .rowLabel {white-space:normal;overflow-wrap:break-word}

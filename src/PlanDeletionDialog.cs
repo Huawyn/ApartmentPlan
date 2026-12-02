@@ -5,7 +5,12 @@ using Game.UI;
 using Unity.Entities;
 namespace ApartmentPlan {
 public partial class PlanSystem {
- string NewPlanName(int number){
+ string NewPlanName(int number,bool villa){
+  if(villa){
+   var dictionary=GameManager.instance.localizationManager.activeDictionary;
+   var label=dictionary.TryGetValue("AP.VillaTab",out var name)&&!string.IsNullOrWhiteSpace(name)?name:"Low-rise housing";
+   return label+" "+number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+  }
   var names=Selected.OrderBy(x=>x,System.StringComparer.Ordinal).Select(id=>{
    string name;return GameManager.instance.localizationManager.activeDictionary.TryGetValue("Assets.NAME["+id+"]",out name)&&!string.IsNullOrWhiteSpace(name)?name:id;
   }).Distinct();

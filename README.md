@@ -1,16 +1,18 @@
-# Apartment Plan 0.1.187
+# Apartment Plan 0.1.195
 
 ## 지원 언어 · Supported languages (22)
 
-English · 한국어 · 简体中文 · 繁體中文 · 日本語 · Tiếng Việt · Bahasa Indonesia  
-Deutsch · Español · Français · Português (Brasil) · Русский  
-हिन्दी · मराठी · বাংলা · తెలుగు · اردو  
+English · 한국어 · 简体中文 · 繁體中文 · 日本語 · Tiếng Việt · Bahasa Indonesia
+Deutsch · Español · Français · Português (Brasil) · Русский
+हिन्दी · मराठी · বাংলা · తెలుగు · اردو
 العربية الفصحى · العربية المصرية · Hausa · Kiswahili · Naijá (Nigerian Pidgin)
 
-기본으로 게임 언어를 따릅니다. 다른 언어를 쓰려면 **설정 → Apartment Plan → 표시 → 모드 언어**에서 선택하세요.  
+기본으로 게임 언어를 따릅니다. 다른 언어를 쓰려면 **설정 → Apartment Plan → 표시 → 모드 언어**에서 선택하세요.
 The mod follows your game language. To choose any language above, open **Options → Apartment Plan → Display → Mod language**.
 
 판상형·탑상형 아파트와 빌라 단지 제작을 지원합니다. Slab, tower and villa compound planning.
+
+미리보기를 확인하고 배치를 확정하면 단지가 건설됩니다. 보관하려면 단지 상세 화면에서 **계획도 저장**을 누르세요. 직접 저장한 계획도는 도시마다 256개까지 보관할 수 있습니다. 목록에 추가하지 않은 단지도 지도에서 선택해 수정하거나 전체 철거할 수 있습니다.
 
 필수 모드 / Requirements: AP Invisible Road Pack (165049), CS KR Parking Pack (149013), Anarchy (74604), [CS KR Underground Parking Lot](https://mods.paradoxplaza.com/mods/167777/Windows) (167777).
 
@@ -680,4 +682,3 @@ PLT와 구역 그리기 흐름/가이드 표현을 맞췄지만 자체 구현이
 일반 `./build.ps1 -SkipLayoutTests` 빌드는 상세 계산 시간 로깅이 켜진 로컬 테스트용입니다. `-LocalDiagnostics`도 같은 동작입니다. 설치 후 게임에서 계획도를 계산하면 Logs/ApartmentPlan/*.log에 `layout.localTiming`으로 실행 ID, 단계별 시간(ms), 총시간 및 실패/취소를 기록합니다. 별도 DebugLogging 활성화는 필요 없습니다.
 
 공개 패키지는 반드시 `./build.ps1 -SkipLayoutTests -PublicRelease`로 생성하고 DLL 메타데이터 `ApartmentPlan.LocalLayoutTiming=false`를 확인합니다. 로컬 ZIP이나 `LOCAL-DIAGNOSTICS-DO-NOT-PUBLISH.txt`가 있는 패키지는 게시하지 않습니다. 공개 게시 성공과 ALL VERSIONS 등록 확인 후에는 일반 빌드로 로컬 계측판을 다시 만들고 게임 종료 상태에서 설치합니다. 게임 실행 중이면 설치 대기로 남깁니다. 공개 게시 승인은 별도로 필요합니다.
-

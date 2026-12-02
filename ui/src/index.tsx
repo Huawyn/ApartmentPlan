@@ -8,7 +8,7 @@ import snapGuideLines from './icons/native-snap/GuideLines.svg';
 import snapZoneGrid from './icons/native-snap/ZoneGrid.svg';
 import './panel-layout.js';
 import React from 'react';
-import {orderNetworks,roadWidthLabel,NetworkFilter} from './network-list';
+import {orderNetworks,roadWidthLabel,canSelectNetwork,NetworkFilter} from './network-list';
 import {getModule,ModRegistrar} from 'cs2/modding';
 import {bindValue,useValue,trigger} from 'cs2/api';
 import {Button,FloatingButton,Tooltip,Scrollable,PanelSection,PanelSectionRow} from 'cs2/ui';
@@ -41,7 +41,7 @@ const command=(c:string,v='')=>{trace('command.send',c+' value='+v.slice(0,500))
 type Asset={Subscribed?:boolean;Id:string;Name:string;NameKey?:string;Icon:string;Width:number;Depth:number;GeometryWidth?:number;GeometryDepth?:number;Height:number;Footprint:number;Homes:number};
 type Stored={listed?:boolean;name?:string;canDelete?:boolean;deleteReason?:string;parked?:number|null;occupiedHomes?:number|null;parkingCapacity?:number|null;homeCapacity?:number|null;owned?:number;built?:boolean;id:number;area:number;far:number;homes:number;buildings:number;parking:number|null;editable:boolean;legacy:boolean};
 type Landscape={placement?:number;count?:number;locked?:boolean;open:boolean;trees:{Id:string;Name:string;NameKey?:string;Icon:string}[];selected:string[];enabled:boolean;ages:number;density:number;grassAvailable:boolean;grass:boolean;grassStatus:string};
-type State={boundaryValid?:boolean;canReviewLayout?:boolean;canRedo?:boolean;hasDraft?:boolean;canForceBuilding?:boolean;buildingEditor?:{x:number;y:number;current:string};recentNetworks?:string;autoCalculate?:boolean;layoutOutdated?:boolean;generateSurfaceParking?:boolean;parkingInOpenSpace?:boolean;compoundEditing?:boolean;canForceDemolition?:boolean;canDeleteAllPlans?:boolean;layoutReasons?:Record<string,number>;migration?:{plan:number;count:number;skipped:number;applied:number;status:string};fillRadius?:number;canFill?:boolean;recentBuildingAssets?:string;entranceClose?:boolean;tower?:{rules?:{id:string;value:number;defaultValue:number;min:number;max:number;step:number}[];parking:string;surface:string;entranceSurface:string;paving:boolean;facility:boolean;turn:number;surfaces:{Id:string;NameKey?:string}[]};villaCentralRoad?:boolean;villaExistingRoadsOnly?:boolean;villaRoadDensity?:number;villaFollowBoundary?:boolean;planMode?:number;villaMesh?:boolean;villaGap?:number;villaReduction?:number;villaMainSpacing?:number;villaRows?:number;villaMaxBuildings?:number;villaBoundary?:number;villaSetback?:number;villaConnectionDistance?:number;villaConnections?:{Side:number;Junction:boolean;Disabled:boolean}[];limit?:{current:number;maximum:number};grassSurfaces?:boolean;nativeProgress?:number;nativeBusy?:boolean;buildingPattern?:number;mainTJunctions?:boolean;statusError?:boolean;diagnosticCopyState?:number;diagnosticShareStatus?:string;diagnosticShareBusy?:boolean;catalogLoading?:boolean;catalogCount?:number;lotTiles?:boolean;surfaceRadius?:number;landscape?:Landscape;canDelete?:boolean;deleteReason?:string;mainSetback?:number;boundaryMargin?:number;calculating?:boolean;population?:number|null;householdAverage?:number;pendingRoads?:number;roadCurved?:boolean;roadPoints?:number;roads?:number;nativeDemolition?:boolean;inspector?:Stored;editingPlan?:number;curveLength?:number;curveRadius?:number;decalGap?:number;lineOverlap?:number;parkingPitch?:number;parkingGreen?:boolean;parkingGreenWidth?:number;networks?:{Id:string;Name?:string;RoadBuilder?:boolean;Builtin?:boolean;Icon?:string;Width:number;Path:boolean;Car:boolean;Walk:boolean;BuildingAccess:boolean;Internal:boolean}[];mainNetwork?:string;aisleNetwork?:string;walkNetwork?:string;nativeActive?:boolean;nativeValid?:boolean;nativeReport?:string;nativeMetrics?:Record<string,number>;nativeNotice?:string;nativeCommitted?:boolean;nativeAuditAvailable?:boolean;cornerMode?:number;requireBuildingRoad?:boolean;parkingAccessFailures?:number;requireFrontParking?:boolean;accessFailures?:number;entrances?:number;zones?:number;zonePoints?:number;replacement?:string;snaps?:boolean[];open?:boolean;mode?:string;status?:string;points?:number;entrance?:number;selected?:string[];area?:number;far?:number;homes?:number;shortfall?:number[];areas?:Record<string,number>;saved?:Stored[];colors?:string[];canSave?:boolean};
+type State={boundaryValid?:boolean;canReviewLayout?:boolean;canRedo?:boolean;hasDraft?:boolean;canForceBuilding?:boolean;buildingEditor?:{x:number;y:number;current:string};recentNetworks?:string;autoCalculate?:boolean;layoutOutdated?:boolean;generateSurfaceParking?:boolean;parkingInOpenSpace?:boolean;compoundEditing?:boolean;canForceDemolition?:boolean;canDeleteAllPlans?:boolean;layoutReasons?:Record<string,number>;migration?:{plan:number;count:number;skipped:number;applied:number;status:string};fillRadius?:number;canFill?:boolean;recentBuildingAssets?:string;entranceClose?:boolean;tower?:{rules?:{id:string;value:number;defaultValue:number;min:number;max:number;step:number}[];parking:string;surface:string;entranceSurface:string;paving:boolean;facility:boolean;turn:number;surfaces:{Id:string;NameKey?:string}[]};villaCentralRoad?:boolean;villaExistingRoadsOnly?:boolean;villaRoadDensity?:number;villaFollowBoundary?:boolean;planMode?:number;villaMesh?:boolean;villaGap?:number;villaReduction?:number;villaMainSpacing?:number;villaRows?:number;villaMaxBuildings?:number;villaBoundary?:number;villaSetback?:number;villaConnectionDistance?:number;villaConnections?:{Side:number;Junction:boolean;Disabled:boolean}[];limit?:{current:number;maximum:number};grassSurfaces?:boolean;nativeProgress?:number;nativeBusy?:boolean;buildingPattern?:number;mainTJunctions?:boolean;statusError?:boolean;diagnosticCopyState?:number;diagnosticShareStatus?:string;diagnosticShareBusy?:boolean;catalogLoading?:boolean;catalogCount?:number;lotTiles?:boolean;surfaceRadius?:number;landscape?:Landscape;canDelete?:boolean;deleteReason?:string;mainSetback?:number;boundaryMargin?:number;calculating?:boolean;population?:number|null;householdAverage?:number;pendingRoads?:number;roadCurved?:boolean;roadPoints?:number;roads?:number;nativeDemolition?:boolean;inspector?:Stored;editingPlan?:number;curveLength?:number;curveRadius?:number;decalGap?:number;lineOverlap?:number;parkingPitch?:number;parkingGreen?:boolean;parkingGreenWidth?:number;networks?:{Id:string;Name?:string;RoadBuilder?:boolean;Builtin?:boolean;Icon?:string;Width:number;Path:boolean;Car:boolean;Walk:boolean;BuildingAccess:boolean;TwoWay:boolean;Internal:boolean}[];mainNetwork?:string;aisleNetwork?:string;walkNetwork?:string;nativeActive?:boolean;nativeValid?:boolean;nativeReport?:string;nativeMetrics?:Record<string,number>;nativeNotice?:string;nativeCommitted?:boolean;nativeAuditAvailable?:boolean;cornerMode?:number;requireBuildingRoad?:boolean;parkingAccessFailures?:number;requireFrontParking?:boolean;accessFailures?:number;entrances?:number;zones?:number;zonePoints?:number;replacement?:string;snaps?:boolean[];open?:boolean;mode?:string;status?:string;points?:number;entrance?:number;selected?:string[];area?:number;far?:number;homes?:number;shortfall?:number[];areas?:Record<string,number>;saved?:Stored[];colors?:string[];canSave?:boolean};
 function useStateData():State{const raw=useValue(state$);return React.useMemo(()=>{try{return JSON.parse(raw)||{}}catch{return {}}},[raw]);}
 const Glyph=({name}:{name:string})=><img className={styles.glyph} src={glyphs[name]||icon} alt=""/>;
 // Shared switch: label left, dedicated 42x24 button right (TunnelStylePacks baseline).
@@ -114,25 +114,37 @@ function Panel(){
  React.useEffect(()=>setPage(v=>Math.min(v,pages-1)),[pages]);
  React.useEffect(()=>{if(s.mode==='replace')setTab('assets');},[s.mode]);
  const sideRef=React.useRef<HTMLDivElement>(null);
+ const sideHeader=React.useRef<HTMLDivElement>(null);
+ const sideViewport=React.useRef<HTMLDivElement>(null);
+ const sideBody=React.useRef<HTMLDivElement>(null);
  React.useLayoutEffect(()=>{
   const main=p.shell.current,side=sideRef.current;
-  if(!main||!side)return;
+  const header=sideHeader.current,viewportElement=sideViewport.current,body=sideBody.current;
+  if(!main||!side||!header||!viewportElement||!body)return;
   let shift=0;
+  const pixels=(node:HTMLElement,property:'top'|'left'|'maxWidth'|'height',value:number)=>{
+   const css=Math.floor(value)+'px';
+   if(node.style[property]!==css)node.style[property]=css;
+  };
   const place=()=>{
    const gap=8,viewport=window.innerWidth;
-   main.style.maxWidth=Math.floor(viewport*.65-gap)+'px';
-   side.style.maxWidth=Math.floor(viewport*.35)+'px';
+   pixels(main,'maxWidth',viewport*.65-gap);
+   pixels(side,'maxWidth',viewport*.35);
    const r=main.getBoundingClientRect(),w=side.getBoundingClientRect().width;
    if(!r.width||!w)return;
    const origin=r.left-shift,freeRight=viewport-origin-r.width;
    const leftSide=origin>=w+gap||(freeRight<w+gap&&origin>=freeRight);
    const x=leftSide?Math.max(w+gap,Math.min(origin,viewport-r.width)):Math.max(0,Math.min(origin,viewport-r.width-w-gap));
    shift=x-origin;
-   main.style.transform='translateX('+shift+'px)';
-   side.style.left=(leftSide?x-w-gap:x+r.width+gap)+'px';
-   side.style.right='auto';
-   side.style.top=Math.max(0,r.top)+'px';
-   side.style.maxHeight=Math.min(window.innerHeight*.70,Math.max(40,window.innerHeight-r.top-gap))+'px';
+   const transform='translateX('+shift+'px)';
+   if(main.style.transform!==transform)main.style.transform=transform;
+   pixels(side,'left',leftSide?x-w-gap:x+r.width+gap);
+   const top=Math.max(0,r.top);
+   pixels(side,'top',top);
+   // Gameface's inner Scrollable uses max-height:100%. Give its parent a
+   // definite height so the scroll content cannot resolve that to auto.
+   const available=Math.min(window.innerHeight*.70,window.innerHeight-top-gap)-header.offsetHeight;
+   pixels(viewportElement,'height',Math.min(body.offsetHeight,Math.max(0,available)));
   };
   place();
   const timer=window.setInterval(place,150);
@@ -158,7 +170,7 @@ function Panel(){
   if(networkCache.has(role))return networkCache.get(role)!;
   const selectedId=role==='main'?s.mainNetwork:role==='pedestrian'?s.walkNetwork:s.aisleNetwork;
   const width=networks.find(n=>n.Id===selectedId)?.Width??(role==='main'?16:role==='pedestrian'?3:8);
-  const eligible=networks.filter(n=>assetMatches({Id:n.Id,Name:networkName(n.Id)},networkQuery)).filter(n=>role==='main'?n.Car&&n.Walk&&!n.Path&&n.BuildingAccess:role==='pedestrian'?n.Path&&n.Walk&&!n.Car:n.Internal);
+  const eligible=networks.filter(n=>assetMatches({Id:n.Id,Name:networkName(n.Id)},networkQuery)).filter(n=>canSelectNetwork(n,role,villa));
   const result=orderNetworks(eligible,networkFilter,selectedId,recentNetworks[role],width,networkName);networkCache.set(role,result);return result;
  };
  const snaps=[['All',-1,snapAll],['Roads',0,snapNetSide],['Lots',2,snapLotGrid],['Directions',4,snapStraightDirection],['Buildings',1,snapObjectSide],['Guides',5,snapGuideLines],['Grid',3,snapZoneGrid]] as const;
@@ -186,7 +198,7 @@ function Panel(){
    <div className={styles.planTabs} role="tablist" aria-label={t('AP.PlanType')}>{[0,2,1].map(mode=><Button key={mode} role="tab" aria-selected={(s.planMode||0)===mode} selected={(s.planMode||0)===mode} className={styles.planTab+' '+((s.planMode||0)===mode?styles.planTabActive:'')} disabled={!!s.nativeActive} onSelect={()=>{command('planMode',String(mode));setQuery('');setPage(0)}}><span>{t(mode===0?'AP.ApartmentTab':mode===2?'AP.Tower.Tab':'AP.VillaTab')}</span></Button>)}</div>
 
    <div className={styles.steps}>{['boundary','entrance','preview'].map((k,i)=><React.Fragment key={k}>{i>0&&<Glyph name="right"/>}<span className={stage===k?styles.current:''} aria-current={stage===k?'step':undefined}><b>{i+1}</b>{t('AP.Step.'+k)}</span></React.Fragment>)}</div>
-   <div data-ap-tools="true" className={styles.flowHead}><strong>{t(s.nativeActive?(s.nativeDemolition?'AP.Demolish':'AP.nativePreview'):s.nativeCommitted?'AP.LoadingComplete':s.mode==='road'?'AP.road':s.mode==='zone'?'AP.ZoneStage':s.mode==='replace'?'AP.BuildingEditor':villa&&stage==='entrance'&&s.entrances?'AP.Flow.Gates':stageTitle)}{villa&&stage==='entrance'&&!!s.entrances?' · '+s.entrances:''}</strong>
+   <div data-ap-tools="true" className={styles.flowHead}><strong>{t(s.nativeActive?(s.nativeDemolition?'AP.Demolish':'AP.nativePreview'):s.nativeCommitted?'AP.LoadingComplete':s.mode==='road'?'AP.road':s.mode==='zone'?'AP.ZoneStage':s.mode==='replace'?'AP.BuildingEditor':villa&&stage==='entrance'&&s.entrances?'AP.Flow.Gates':stageTitle)}</strong>
     <div>{(s.mode==='boundary'||s.mode==='entrance')&&!s.nativeActive&&!s.nativeCommitted&&<>{mini(s.mode==='boundary'?'AP.UndoPoint':'AP.UndoEntrance','undo',()=>command('undo'),!(s.mode==='boundary'?s.points:s.entrances))}{mini(s.mode==='boundary'?'AP.RedoPoint':'AP.RedoEntrance','redo',()=>command('redo'),!s.canRedo)}</>}
     {!s.nativeActive&&<Button className={styles.detailOpen} aria-label={t('AP.Manage')} aria-expanded={manage} onSelect={()=>{setManage(!manage);setConfirmNew(false)}}><Glyph name={manage?'up':'down'}/></Button>}</div></div>
    {manage&&<div className={styles.manageMenu}>
@@ -203,7 +215,7 @@ function Panel(){
     {mini('AP.RoadStraight','straight',()=>command('roadShape','straight'),!!s.calculating,!s.roadCurved)}
     {mini('AP.RoadCurve','curve',()=>command('roadShape','curve'),!!s.calculating,!!s.roadCurved)}
     <span className={styles.roadCount}>{t('AP.RoadPendingCount')} {s.pendingRoads||0}</span>
-    
+
     {mini('AP.RoadCancel','close',()=>command('roadCancel'),!!s.calculating)}
    </div><Tooltip tooltip={t('AP.RoadNetworkHint')}><Button className={styles.disclosure} onSelect={()=>{setTab('rules');setNetworkOpen('main')}}><Glyph name="road"/><div className={styles.networkLabel}><small>{t('AP.Network.main')}</small><span>{networkName(s.mainNetwork)}</span></div><b className={styles.networkWidth}>{networkWidth(s.mainNetwork)}</b></Button></Tooltip></div>}
    {!s.nativeActive&&!s.nativeCommitted&&['boundary','edit','fill','road','zone'].includes(s.mode||'')&&<div data-ap-snaps="true" className={styles.snaps} aria-label={t('AP.UI.Snapping')}>{snaps.map(([key,i,glyph])=><Tooltip key={key} tooltip={t('AP.Snap.'+key)}><Button className={styles.snap+' '+(snapOn(i)?styles.selected:'')} aria-label={t('AP.Snap.'+key)} selected={snapOn(i)} aria-pressed={snapOn(i)} onSelect={()=>command('snap',key)}><img className={styles.glyph} src={glyph} alt=""/></Button></Tooltip>)}</div>}
@@ -231,7 +243,7 @@ function Panel(){
    <div id="ap-section-assets"><div className={styles.sectionTitle}><span>{t('AP.Assets')}</span><b>{t('AP.Flow.Selected').replace('{n}',String(selected.length))}</b></div><div className={styles.searchRow}><Glyph name="search"/><input className={styles.search} value={query} aria-label={t('AP.Search')} placeholder={t('AP.Search')} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.stopPropagation()}/>{query&&mini('AP.UI.Clear','close',()=>setQuery(''))}</div>
     <div className={styles.assetFilters}>{check('AP.UI.AllBuildings',all,()=>setAll(!all),'AP.AllBuildings')}{check('AP.UI.SelectedOnly',selectedOnly,()=>setSelectedOnly(!selectedOnly))}</div><Button className={styles.disclosure} aria-label={t('AP.UI.ClearAssets')} disabled={!selected.length} onSelect={()=>command('clearAssets')}><Glyph name="close"/><span>{t('AP.UI.ClearAssets')}</span></Button>
     {villa&&<Button className={styles.disclosure} onSelect={()=>command('villaSelect')}>{t('AP.Villa.Select')}</Button>}
-    <div data-ap-assets="true" className={styles.assetList}>{matches.slice(current*assetsPerPage,(current+1)*assetsPerPage).map(a=><Tooltip key={a.Id} tooltip={<div className={styles.tooltipText}><strong>{a.Name||a.Id}</strong><div className={styles.tooltipMeasure}>{`${a.Width} × ${a.Depth} m`}</div><div className={styles.tooltipMeasure}>{`${a.Height.toFixed(1)} m`}</div>{villa&&<div>{t('AP.Villa.Geometry')}: <span className={styles.tooltipMeasure}>{`${(a.GeometryWidth||0).toFixed(1)} × ${(a.GeometryDepth||0).toFixed(1)} m`}</span></div>}<div>{formatInteger(a.Homes)} {t('AP.Homes')}</div></div>}><Button aria-label={a.Name||a.Id} className={styles.asset+' '+(selected.includes(a.Id)?styles.selected:'')} selected={selected.includes(a.Id)} onSelect={()=>command('select',a.Id)}><img className={styles.assetImage} src={a.Icon||icon} alt="" onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback='1';e.currentTarget.src=icon;}}}/><span className={styles.assetName}>{a.Name||a.Id}</span><span className={styles.assetSize}>{a.Width}<Glyph name="multiply"/>{a.Depth} m</span>{selected.includes(a.Id)&&<span className={styles.badge}><Glyph name="check"/></span>}</Button></Tooltip>)}</div>
+    <div data-ap-assets="true" className={styles.assetList}>{matches.slice(current*assetsPerPage,(current+1)*assetsPerPage).map(a=><Tooltip key={a.Id} tooltip={<div className={styles.tooltipText}><strong>{a.Name||a.Id}</strong><div className={styles.tooltipMeasure}>{`${a.Width} × ${a.Depth}\u00a0m`}</div><div className={styles.tooltipMeasure}>{`${a.Height.toFixed(1)}\u00a0m`}</div>{villa&&<div>{t('AP.Villa.Geometry')}: <span className={styles.tooltipMeasure}>{`${(a.GeometryWidth||0).toFixed(1)} × ${(a.GeometryDepth||0).toFixed(1)}\u00a0m`}</span></div>}<div>{formatInteger(a.Homes)} {t('AP.Homes')}</div></div>}><Button aria-label={a.Name||a.Id} className={styles.asset+' '+(selected.includes(a.Id)?styles.selected:'')} selected={selected.includes(a.Id)} onSelect={()=>command('select',a.Id)}><img className={styles.assetImage} src={a.Icon||icon} alt="" onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback='1';e.currentTarget.src=icon;}}}/><span className={styles.assetName}>{a.Name||a.Id}</span><span className={styles.assetSize}>{a.Width}<Glyph name="multiply"/>{a.Depth}{"\u00a0m"}</span>{selected.includes(a.Id)&&<span className={styles.badge}><Glyph name="check"/></span>}</Button></Tooltip>)}</div>
     {!matches.length&&<div className={styles.empty}>{t('AP.UI.NoMatches')}</div>}
     <div className={styles.pages}>{mini('AP.UI.Previous','left',()=>setPage(current-1),current===0)}<span className={styles.pageNumber}><span>{current+1}</span><Glyph name="slash"/><span>{pages}</span></span><span>{matches.length} {t('AP.UI.Results')}</span>{mini('AP.UI.Next','right',()=>setPage(current+1),current+1>=pages)}</div>
     {!!chosen.length&&<Button className={styles.disclosure} aria-expanded={correctionsOpen} onSelect={()=>setCorrectionsOpen(!correctionsOpen)}><Glyph name={correctionsOpen?'down':'right'}/>{t('AP.Corrections')}</Button>}
@@ -244,7 +256,7 @@ function Panel(){
  const scrollColumn=(children:React.ReactNode)=><div className={styles.workspaceColumn}><Scrollable className={styles.scrollViewport} vertical horizontal={false} trackVisibility="always" smooth={false}><div className={styles.body}>{children}</div></Scrollable></div>;
  return <>{s.mode==='replace'&&s.replacement&&<div dir={t('AP.TextDirection')==='rtl'?'rtl':'ltr'} className={styles.panel+' '+styles.buildingEditor} role="dialog" aria-label={t('AP.BuildingEditor')} style={{left:Math.min(68,Math.max(1,(s.buildingEditor?.x??.35)*100))+'%',top:Math.min(58,Math.max(2,(s.buildingEditor?.y??.35)*100))+'%'}} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur}>
  <div className={styles.editorTitle}><strong>{t('AP.BuildingEditor')}</strong>{mini('AP.UI.Close','close',()=>command('dismissBuilding'))}</div>
- <div className={styles.editorAssets}>{chosen.map(a=><Button key={a.Id} aria-label={a.Name||a.Id} selected={s.replacement===a.Id} className={styles.asset+' '+(s.replacement===a.Id?styles.selected:'')} disabled={loading.locked} onSelect={()=>command('replaceAsset',a.Id)}><img className={styles.assetImage} src={a.Icon||icon} alt=""/><span className={styles.assetName}>{a.Name||a.Id}</span><span>{a.Width} × {a.Depth} m</span></Button>)}</div>
+ <div className={styles.editorAssets}>{chosen.map(a=><Button key={a.Id} aria-label={a.Name||a.Id} selected={s.replacement===a.Id} className={styles.asset+' '+(s.replacement===a.Id?styles.selected:'')} disabled={loading.locked} onSelect={()=>command('replaceAsset',a.Id)}><img className={styles.assetImage} src={a.Icon||icon} alt=""/><span className={styles.assetName}>{a.Name||a.Id}</span><span className={styles.assetSize}>{a.Width} × {a.Depth}{"\u00a0m"}</span></Button>)}</div>
  <div role="status" className={styles.editorStatus}><span>{t(s.status||'AP.ChooseReplacement')}</span>{s.canForceBuilding&&<Button className={styles.forceChip} disabled={loading.locked} onSelect={()=>command('forceBuilding')}>{t('AP.ForceBuilding')}</Button>}</div>
  </div>}<PanelDismiss close={()=>{if(!loading.locked){if(tab!=='assets')setTab('assets');else command(s.landscape?.open?'landscapeClose':'close')}}}/><div ref={p.shell} dir={t('AP.TextDirection')==='rtl'?'rtl':'ltr'} data-ap-panel="true" role="region" aria-label="Apartment Plan" className={styles.panel+' '+((!p.collapsed||loading.locked)?styles.expanded:'')+' '+(p.layout&1?styles.wide:'')} style={p.position?{left:p.position.x,top:p.position.y,right:'auto'}:undefined} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur} {...loading.events}>
   <div className={styles.header} onMouseDown={p.start}><strong>Apartment Plan</strong><div className={styles.headerActions}>{mini('AP.SavedPlans','list',()=>setTab(tab==='saved'?'assets':'saved'),false,tab==='saved')}{mini('AP.Landscape','park',()=>command(s.landscape?.open?'landscapeClose':'landscapeOpen'),false,!!s.landscape?.open)}{mini('AP.UI.Wide','layout',()=>p.setLayout(p.layout^1),false,!!(p.layout&1))}{mini(p.collapsed?'AP.UI.Expand':'AP.UI.Collapse',p.collapsed?'down':'up',()=>p.setCollapsed(!p.collapsed))}{mini('AP.UI.Close','close',()=>command('close'))}</div></div>
@@ -257,12 +269,50 @@ function Panel(){
    : <Scrollable className={styles.scrollViewport} vertical horizontal={false} trackVisibility="always" smooth={false}><div className={styles.body}>{workflow}<div className={styles.content}>{rules}{assetBrowser}{warnings}</div></div></Scrollable>)}
  <Loading s={s} loading={loading} t={t}/>
  </div>{!p.collapsed&&!loading.locked&&(tab==='rules'||tab==='saved')&&<div ref={sideRef} dir={t('AP.TextDirection')==='rtl'?'rtl':'ltr'} data-ap-panel="side" className={styles.panel+' '+styles.auxPanel} onMouseEnter={p.enter} onMouseLeave={p.leave} onFocusCapture={p.focus} onBlurCapture={p.blur}>
- <div className={styles.header}><strong>{t(tab==='rules'?'AP.MoreRules':'AP.SavedPlans')}</strong>{mini('AP.UI.Close','close',()=>setTab('assets'))}</div><Scrollable className={styles.scrollViewport} vertical horizontal={false} trackVisibility="always" smooth={false}><div className={styles.body}>
+ <div ref={sideHeader} className={styles.header}><strong>{t(tab==='rules'?'AP.MoreRules':'AP.SavedPlans')}</strong>{mini('AP.UI.Close','close',()=>setTab('assets'))}</div><div ref={sideViewport} className={styles.auxViewport}><Scrollable className={styles.scrollViewport} vertical horizontal={false} trackVisibility="always" smooth={false}><div ref={sideBody} className={styles.body}>
    {tab==='rules'&&<>{s.planMode===0&&check('AP.Option.GenerateSurfaceParking',s.generateSurfaceParking!==false,()=>command('surfaceParking'),'AP.Desc.GenerateSurfaceParking',!!s.nativeActive||!!s.nativeCommitted)}{check('AP.ParkingInOpenSpace',!!s.parkingInOpenSpace,()=>command('parkingInOpenSpace'),'AP.ParkingInOpenSpaceHint',s.generateSurfaceParking===false||!!s.nativeActive||!!s.nativeCommitted)}</>}
    {tab==='rules'&&tower&&<><TowerControls key={String(parkingPicker)} parkingPicker={parkingPicker} s={s} assets={assets}/></>}
-   {tab==='rules'&&!tower&&<><div className={styles.sectionTitle}>{t('AP.Networks')}</div>{(villa?[['main',s.mainNetwork]]:[['main',s.mainNetwork],['aisle',s.aisleNetwork],['pedestrian',s.walkNetwork]]).map(([role,id])=><div key={role}><Button className={styles.disclosure} onSelect={()=>setNetworkOpen(networkOpen===role?'':role||'')}><Glyph name={networkOpen===role?'down':'right'}/><div className={styles.networkLabel}><small>{t('AP.Network.'+role)}</small><span>{networkName(id)}</span></div><b className={styles.networkWidth}>{networkWidth(id)}</b></Button>{networkOpen===role&&<div className={styles.networkList}><div className={styles.searchRow}><Glyph name="search"/><input className={styles.search} value={networkQuery} aria-label={t('AP.SearchRoads')} placeholder={t('AP.SearchRoads')} onChange={e=>setNetworkQuery(e.target.value)} onKeyDown={e=>e.stopPropagation()}/></div><div className={styles.switchRow}>{check('AP.Network.RoadBuilderOnly',networkFilter==='roadBuilder',()=>setNetworkFilter(networkFilter==='roadBuilder'?'all':'roadBuilder'))}{check('AP.Network.BuiltinOnly',networkFilter==='builtin',()=>setNetworkFilter(networkFilter==='builtin'?'all':'builtin'))}</div>{!networkChoices(role).length&&<div className={styles.empty}>{t('AP.Network.Empty')}</div>}<div className={styles.assetList}>{networkChoices(role).slice(Math.min(networkPage,Math.max(0,Math.ceil(networkChoices(role).length/8)-1))*8,Math.min(networkPage,Math.max(0,Math.ceil(networkChoices(role).length/8)-1))*8+8).map(n=><Tooltip key={n.Id} tooltip={networkName(n.Id)+(n.RoadBuilder?' · Road Builder':'')}><Button aria-label={networkName(n.Id)} className={styles.asset+' '+(id===n.Id?styles.selected:'')} selected={id===n.Id} disabled={s.nativeActive} onSelect={()=>command('network',role+'|'+n.Id)}><img className={styles.assetImage} src={n.Icon||glyphs.road} alt="" onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback='1';e.currentTarget.src=glyphs.road;}}}/><span className={styles.assetName}>{networkName(n.Id)}</span><span className={styles.assetSize}>{roadWidthLabel(n.Width,t('AP.Network.NotReady'))}{n.RoadBuilder?' · RB':''}</span>{id===n.Id&&<span className={styles.badge}><Glyph name="check"/></span>}</Button></Tooltip>)}</div><div className={styles.pages}>{mini('AP.Previous','left',()=>setNetworkPage(Math.max(0,networkPage-1)),networkPage===0)}<span>{Math.min(networkPage+1,Math.max(1,Math.ceil(networkChoices(role).length/8)))} / {Math.max(1,Math.ceil(networkChoices(role).length/8))}</span>{mini('AP.Next','right',()=>setNetworkPage(networkPage+1),(networkPage+1)*8>=networkChoices(role).length)}</div></div>}</div>)}{villa?<><div className={styles.sectionTitle}>{t('AP.Villa.Rules')}</div>
+   {tab==='rules'&&!tower&&<><div className={styles.sectionTitle}>{t('AP.Networks')}</div>
+   {(villa?[['main',s.mainNetwork]]:[['main',s.mainNetwork],['aisle',s.aisleNetwork],['pedestrian',s.walkNetwork]]).map(([role,id])=>{
+    const isOpen=networkOpen===role;
+    const choices=isOpen?networkChoices(role):[];
+    const pageCount=Math.max(1,Math.ceil(choices.length/8));
+    const currentPage=Math.min(networkPage,pageCount-1);
+    return <div key={role}>
+     <Button className={styles.disclosure} aria-expanded={isOpen} onSelect={()=>setNetworkOpen(isOpen?'':role||'')}>
+      <Glyph name={isOpen?'down':'right'}/><div className={styles.networkLabel}><small>{t('AP.Network.'+role)}</small><span>{networkName(id)}</span></div>
+      <b className={styles.networkWidth}>{networkWidth(id)}</b>
+     </Button>
+     {isOpen&&<div className={styles.networkList} data-ap-network-list={role}>
+      <div className={styles.searchRow}><Glyph name="search"/><input className={styles.search} value={networkQuery} aria-label={t('AP.SearchRoads')} placeholder={t('AP.SearchRoads')} onChange={e=>setNetworkQuery(e.target.value)} onKeyDown={e=>e.stopPropagation()}/></div>
+      <div className={styles.switchRow}>{check('AP.Network.RoadBuilderOnly',networkFilter==='roadBuilder',()=>setNetworkFilter(networkFilter==='roadBuilder'?'all':'roadBuilder'))}{check('AP.Network.BuiltinOnly',networkFilter==='builtin',()=>setNetworkFilter(networkFilter==='builtin'?'all':'builtin'))}</div>
+      {choices.length>0?<><div className={styles.pages} data-ap-network-pages="">
+       {mini('AP.UI.Previous','left',()=>setNetworkPage(currentPage-1),currentPage===0)}
+       <span className={styles.pageNumber} aria-live="polite">{currentPage+1} / {pageCount}</span>
+       {mini('AP.UI.Next','right',()=>setNetworkPage(currentPage+1),currentPage+1>=pageCount)}
+      </div>
+      <div className={styles.networkGrid} data-ap-network-grid="">
+       {[0,1].map(row=><div className={styles.networkRow} key={row}>
+        {[0,1,2,3].map(column=>{
+         const n=choices[currentPage*8+row*4+column];
+         if(!n)return <div key={column} className={styles.networkCell} aria-hidden="true"/>;
+         const name=networkName(n.Id);
+         return <div key={column} className={styles.networkCell}><Tooltip tooltip={name+(n.RoadBuilder?' · Road Builder':'')}>
+          <Button aria-label={name} className={styles.asset+' '+(id===n.Id?styles.selected:'')} selected={id===n.Id} disabled={s.nativeActive} onSelect={()=>command('network',role+'|'+n.Id)}>
+           <img className={styles.assetImage} src={n.Icon||glyphs.road} alt="" onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback='1';e.currentTarget.src=glyphs.road;}}}/>
+           <span className={styles.assetName}>{name}</span>
+           <span className={styles.assetSize}>{roadWidthLabel(n.Width,t('AP.Network.NotReady'))}{n.RoadBuilder?' · RB':''}</span>
+           {id===n.Id&&<span className={styles.badge}><Glyph name="check"/></span>}
+          </Button>
+         </Tooltip></div>;
+        })}
+       </div>)}
+      </div></>:<div className={styles.empty}>{t('AP.Network.Empty')}</div>}
+     </div>}
+    </div>;
+   })}{villa?<><div className={styles.sectionTitle}>{t('AP.Villa.Rules')}</div>
     {check('AP.Villa.CentralRoad',s.villaCentralRoad!==false,()=>command('villaCentralRoad'))}
-    {s.villaExistingRoadsOnly&&<div>{t('AP.Villa.ExistingRoads')} · {Math.round(s.villaRoadDensity||0)} m/ha</div>}
+    {s.villaExistingRoadsOnly&&<div>{t('AP.Villa.ExistingRoads')} · <span className={styles.inlineMeasure}>{Math.round(s.villaRoadDensity||0)}{"\u00a0m/ha"}</span></div>}
     {check('AP.Villa.FollowBoundary',s.villaFollowBoundary!==false,()=>command('villaFollowBoundary'))}
 
 
@@ -271,7 +321,7 @@ function Panel(){
     <Parameter label={t('AP.Villa.MaxBuildings')} value={s.villaMaxBuildings??500} min={10} max={1000} step={10} commandName="villaMaxBuildings" unit=""/>
     <Parameter label={t('AP.Villa.ConnectionDistance')} value={s.villaConnectionDistance??4} min={1} max={8} step={.5} commandName="villaConnectionDistance"/>
     <Button className={styles.disclosure} onSelect={()=>command('villaDetect')}>{t('AP.Villa.Detect')}</Button>
-    
+
     {(s.villaConnections||[]).map((c,i)=><Button key={i} className={styles.disclosure+' '+(!c.Disabled?styles.selected:'')} selected={!c.Disabled} onSelect={()=>command('villaToggle',String(i))}><div className={styles.connectionLabel}>{`${t(c.Junction?'AP.Villa.Junction':'AP.Villa.Connection')} ${i+1} · ${t('AP.Villa.Side')} ${c.Side+1}`}</div><b className={styles.connectionState}>{t(c.Disabled?'AP.Villa.Excluded':'AP.Villa.Enabled')}</b></Button>)}
     <Button className={styles.disclosure} onSelect={()=>command('landscapeOpen')}>{t('AP.Landscape')}</Button>
     </>:<><div className={styles.sectionTitle}><span>{t('AP.UI.Rules')}</span>{info('AP.UI.OptionsHint')}</div><div className={styles.ruleChecks} data-ap-rule-checks>{check('AP.UI.BuildingRoad',!!s.requireBuildingRoad,()=>command('buildingRoad'),'AP.BuildingRoadScope',true)}</div>
@@ -283,7 +333,7 @@ function Panel(){
 
     <Parameter label={t('AP.Option.MainRoadCurveLengthPercent')} value={s.curveLength??50} min={25} max={100} step={5} commandName="curveLength" unit="percent"/>
 
-    <Parameter label={`${t('AP.Option.ParkingLineOverlap')} (${(s.parkingPitch??2.85).toFixed(2)} m)`} value={s.lineOverlap??.15} min={0} max={.3} step={.01} commandName="lineOverlap"/>
+    <Parameter label={`${t('AP.Option.ParkingLineOverlap')} (${(s.parkingPitch??2.85).toFixed(2)}\u00a0m)`} value={s.lineOverlap??.15} min={0} max={.3} step={.01} commandName="lineOverlap"/>
     {!!s.parkingGreen&&<Parameter label={t('AP.Option.ParkingIslandWidth')} value={s.parkingGreenWidth??3} min={0} max={6} step={1} commandName="parkingGreenWidth"/>}
 </>}
     <div className={styles.switchRow+' '+(!villa?styles.switchThree:'')}>
@@ -298,7 +348,7 @@ function Panel(){
 
    </>}
    {tab==='saved'&&<><div className={styles.sectionTitle}><span>{t('AP.SavedPlans')}</span>{mini('AP.DeleteAllPlans','trash',()=>command('deleteAllPlans'),!s.canDeleteAllPlans)}{info('AP.SaveHint')}</div>{!(s.saved||[]).length&&<div className={styles.empty}>{t('AP.UI.NoSaved')}</div>}{(s.saved||[]).map(v=><div key={v.id} className={styles.savedRow}><Tooltip tooltip={t('AP.InspectPlan')}><Button className={styles.disclosure} onSelect={()=>command('inspectPlan',String(v.id))}><Glyph name="library"/><span>{v.name||t('AP.UI.Plan')+' '+v.id}</span><Glyph name="right"/></Button></Tooltip><Tooltip tooltip={t('AP.DeletePlanHint')}><Button className={styles.deletePlan} aria-label={t('AP.DeleteEditingPlan')} disabled={!v.canDelete} onSelect={()=>command('confirmDelete',String(v.id))}><Glyph name="trash"/></Button></Tooltip></div>)}</>}
- </div></Scrollable></div>}</>;
+ </div></Scrollable></div></div>}</>;
 }
 const diagramDefaults:Record<string,number>={fillRadius:250,villaGap:0,villaMainSpacing:120,villaBoundary:2,mainSetback:4,boundaryMargin:4,curveRadius:40,villaRows:2,villaMaxBuildings:500,villaConnectionDistance:4,curveLength:50,lineOverlap:.15,parkingGreenWidth:3,surfaceRadius:2,entranceLength:15,landscapeDensity:12};
 function DimensionDiagram({kind,label,example,reference,unit}:{kind:string;label:string;example:number;reference:number;unit:string}){
@@ -350,7 +400,7 @@ function NumericControl({label,text,setText,min,max,step=1,commit,unit="",disabl
  const at=(x:number)=>{const r=track.current?.getBoundingClientRect();if(!r||!r.width)return;const n=Math.min(max,Math.max(min,min+Math.round((Math.min(1,Math.max(0,(x-r.left)/r.width))*(max-min))/step)*step));change(String(Number(n.toFixed(4))))};
  React.useEffect(()=>{if(!dragging)return;if(disabled){drag(false);return;}const move=(e:MouseEvent)=>at(e.clientX),up=()=>{drag(false);commit(latest.current)};window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);return()=>{window.removeEventListener('mousemove',move);window.removeEventListener('mouseup',up)}},[dragging,min,max,step,disabled]);
  const n=Number(text),pct=100*Math.min(1,Math.max(0,((Number.isFinite(n)?n:min)-min)/(max-min)));
- const control=<div className={styles.oneSlider}><div ref={track} className={styles.rowTrack} role="slider" aria-disabled={disabled} tabIndex={disabled?-1:0} aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={Number.isFinite(n)?n:min} onMouseDown={e=>{if(disabled||e.button!==0)return;e.preventDefault();e.stopPropagation();at(e.clientX);drag(true)}} onKeyDown={e=>{e.stopPropagation();if(disabled)return;if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const v=String(Number((e.key==='Home'?min:e.key==='End'?max:Math.min(max,Math.max(min,(Number.isFinite(Number(text))?Number(text):min)+(e.key==='ArrowLeft'?-step:step)))).toFixed(4)));change(v);commit(v)}}}><div className={styles.rowFill} style={{width:pct+'%'}}/><i className={styles.rowMarker} style={{left:pct+'%'}}/><span className={styles.rowLabel}>{unit?label.replace(/\s*\((m|%|°)\)$/, ''):label}</span><b className={styles.rowValue}>{unit?text+'\u00a0'+(unit==='percent'?'%':unit):text}</b></div></div>;
+ const control=<div className={styles.oneSlider} data-ap-numeric=""><div ref={track} className={styles.rowTrack} role="slider" aria-disabled={disabled} tabIndex={disabled?-1:0} aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={Number.isFinite(n)?n:min} onMouseDown={e=>{if(disabled||e.button!==0)return;e.preventDefault();e.stopPropagation();at(e.clientX);drag(true)}} onKeyDown={e=>{e.stopPropagation();if(disabled)return;if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const v=String(Number((e.key==='Home'?min:e.key==='End'?max:Math.min(max,Math.max(min,(Number.isFinite(Number(text))?Number(text):min)+(e.key==='ArrowLeft'?-step:step)))).toFixed(4)));change(v);commit(v)}}}><div className={styles.rowFill} style={{width:pct+'%'}}/><i className={styles.rowMarker} style={{left:pct+'%'}}/><span className={styles.rowLabel}>{unit?label.replace(/\s*\((m|%|°)\)$/, ''):label}</span><b className={styles.rowValue}>{unit?text+'\u00a0'+(unit==='percent'?'%':unit):text}</b></div></div>;
 
  return <Tooltip tooltip={<DimensionDiagram kind={diagram} label={label} reference={baseline} example={max-baseline>=baseline-min?max:min} unit={unit}/>}>{control}</Tooltip>;
 }
@@ -407,7 +457,7 @@ function Inspector(){
  const title=getModule('game-ui/game/components/selected-info-panel/shared-components/text-input/text-input.module.scss','classes');
  const close=()=>{if(!loading.locked)command('closeInspector')};
  const hud=getModule('game-ui/game/components/game-main-screen.module.scss','classes');
- const header=<TitleBar icon={icon}><span className={title.label}>{v.name||t('AP.UI.Plan')+' '+v.id}</span></TitleBar>;
+ const header=<TitleBar icon={icon}><span className={title.label+" "+styles.inspectorTitle}>{v.name||t('AP.UI.Plan')+' '+v.id}</span></TitleBar>;
  const rows=[
   ['AP.BuildingCount',v.buildings,null],
   ['AP.ParkingSpaces',v.built?(v.parkingCapacity??v.parking):v.parking,v.built?v.parked:null],
@@ -422,7 +472,7 @@ function Inspector(){
      {rows.map(([label,total,used])=>{
       const count=(used!=null?formatInteger(used)+'/':'')+(total!=null?formatInteger(total):t('AP.Unknown'));
       const rate=v.built&&label!=='AP.BuildingCount'?' ('+(used!=null&&total!=null&&total>0?(100*used/total).toFixed(1):'--.-')+'%)':'';
-      return <PanelSectionRow key={label} left={t(label)} right={count+rate} noShrinkRight/>;
+      return <PanelSectionRow key={label} left={t(label)} right={<span className={styles.inlineMeasure}>{count}{rate}</span>} noShrinkRight/>;
      })}
     </PanelSection>
     <PanelSection disableFocus>

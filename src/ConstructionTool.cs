@@ -89,7 +89,7 @@ public partial class ConstructionTool:ToolBaseSystem {
    if(applyRequested){
     applyRequested=false;if(!Valid)return deps;
     if(!Demolishing){
-     bool roadsFirst=(s.Draft.Villa||s.Draft.Tower)&&villaStage==0&&!s.Draft.VillaExistingRoadsOnly;
+     bool roadsFirst=(s.Draft.Villa||s.Draft.Tower)&&villaStage==0&&!s.Draft.ReferenceStreetsOnly();
      if(!roadsFirst)appliedBuildings.AddRange(buildings);
      CaptureOwnership();
      if(villaStage==0&&!s.CompoundApplying&&!s.StoreConstructionRecord()){Valid=false;return deps;}
@@ -139,6 +139,8 @@ public partial class ConstructionTool:ToolBaseSystem {
   foreach(var edge in graph){var n=s.Network(edge.Use);if(n==null)throw new InvalidOperationException("Missing network: "+edge.Use);var a=Ground(edge.Curve.A);var b=Ground(edge.Curve.D);var curve=new Bezier4x3(a,Ground(edge.Curve.B),Ground(edge.Curve.C),b);var e=Definition(n.Entity,false);networkDefinitions.Add(e);
    var course=new NetCourse{m_Curve=curve,m_Length=MathUtils.Length(curve),m_FixedIndex=-1,m_Elevation=float2.zero,
     m_StartPosition=Position(a,curve.b-curve.a,true,n.Path,connections),m_EndPosition=Position(b,curve.d-curve.c,false,n.Path,connections)};
+   if(s.Draft.VillaExistingRoadsOnly&&(course.m_StartPosition.m_Entity==Entity.Null||course.m_EndPosition.m_Entity==Entity.Null))
+    throw new InvalidOperationException("Villa alley lost its connection to an existing street before construction.");
    EntityManager.AddComponentData(e,course);
    RememberNetworkCourse(e,course);SetProgress(5+20*networkDefinitions.Count/Math.Max(1,graph.Count));yield return 0;
   }
@@ -147,7 +149,7 @@ public partial class ConstructionTool:ToolBaseSystem {
   using(var publish=new NativeArray<Entity>(networkDefinitions.ToArray(),Allocator.Temp))EntityManager.AddComponent<Updated>(publish);
   yield return 1;
   }
-  if((s.Draft.Villa||s.Draft.Tower)&&villaStage==0&&Plans?.Draft?.VillaExistingRoadsOnly!=true)yield break;
+  if((s.Draft.Villa||s.Draft.Tower)&&villaStage==0&&Plans?.Draft?.ReferenceStreetsOnly()!=true)yield break;
   int objectStart=definitions.Count;deferDefinitions=true;
   SetProgress(25);foreach(var step in SubmitPavementSteps(s,graph))yield return step;SetProgress(35);
   foreach(var step in SubmitTreesSteps(s))yield return step;SetProgress(45);
@@ -189,6 +191,7 @@ public partial class ConstructionTool:ToolBaseSystem {
   // drawing a car lane nearby cannot produce a native parking connection.
   // Resolve generated edges only after the native preview exists; all remain Temp
   // until a single explicit Apply. Recheck after regeneration before validation.
+  if(s.Draft.VillaExistingRoadsOnly&&expectedBays.Count==0){parkingChanged=false;yield break;}
   var aisle=s.Network("aisle");if(aisle==null)throw DiagnosticException.Parking("Parking aisle unavailable",51);
   var aisleTypes=new[]{aisle,s.Network("aisleWide"),s.Network("parkingOneWay"),s.Network("parkingTwoWay")}.Where(n=>n!=null).GroupBy(n=>n.Entity).ToDictionary(g=>g.Key,g=>g.First().Width);
   parkingChanged=false;temps.CompleteDependency();

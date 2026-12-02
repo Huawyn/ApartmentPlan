@@ -13,6 +13,27 @@ public static class VillaLayout {
   return lot-(o.VillaMesh?2+h/(double)uint.MaxValue:0)+o.VillaGap;
  }
 
+ // Measure road coverage along the block itself. A road crossing a corner, or
+ // a single street beside an undeveloped site, should not suppress new streets.
+ static double PerimeterFrontage(IList<Point> boundary,List<PlanRoute> roads,double reach){
+  if(roads.Count==0)return 0;
+  var segments=roads.SelectMany(r=>r.Points.Skip(1).Select((b,i)=>new {A=r.Points[i],B=b,Axis=VillaGeometry.Unit(b-r.Points[i]),Radius=r.Width/2+reach})).ToArray();
+  double total=0,covered=0;
+  var faces=new List<Point>();
+  for(int i=0;i<boundary.Count;i++){
+   var a=boundary[i];var delta=boundary[(i+1)%boundary.Count]-a;
+   double length=delta.Length;if(length<.01)continue;
+   var axis=VillaGeometry.Unit(delta);int samples=(int)Math.Ceiling(length/4);double frontage=0;
+   for(int j=0;j<samples;j++){
+    var point=a+delta*((j+.5)/samples);
+    if(segments.Any(e=>Math.Abs(SiteFrame.Dot(axis,e.Axis))>.9&&(VillaGeometry.Nearest(point,e.A,e.B)-point).Length<=e.Radius+.01))frontage+=length/samples;
+   }
+   if(frontage>=Math.Min(8,length)*.8)faces.Add(axis);
+   covered+=frontage;total+=length;
+  }
+  return covered>=total*.5&&faces.Any(a=>faces.Any(b=>SiteFrame.Dot(a,b)<.5))?covered:0;
+ }
+
  public static Plan Generate(IList<Point> boundary,IList<Point> entries,IList<Asset> assets,LayoutOptions o,IList<ManualZone> zones){
   o.Observation?.Stage("validation");
   if(!Layout.Valid(boundary))throw new ArgumentException("InvalidBoundary");
@@ -35,6 +56,8 @@ public static class VillaLayout {
   var routes=p.Routes;
   var existing=(o.VillaExistingRoads??new List<PlanRoute>()).Where(r=>r.Points.Count>1).ToList();
   p.VillaExistingRoadLength=existing.Sum(r=>r.Points.Skip(1).Select((q,i)=>Layout.Inside((q+r.Points[i])*.5,boundary)&&TowerGeometry.Distance((q+r.Points[i])*.5,boundary)>r.Width/2+2?(q-r.Points[i]).Length:0).Sum());
+  double perimeter=PerimeterFrontage(boundary,existing,o.VillaFrontageReach);
+  p.VillaExistingRoadLength+=perimeter;
   p.VillaRoadDensity=p.VillaExistingRoadLength/p.Area*10000; // metres per hectare
   p.VillaExistingRoadsOnly=p.VillaExistingRoadLength>1;
   Parcel Ribbon(Point a,Point b,double width)=>new Parcel{Kind=1,X=Math.Min(a.X,b.X)-(Math.Abs(a.X-b.X)<.01?width/2:0),Y=Math.Min(a.Y,b.Y)-(Math.Abs(a.Y-b.Y)<.01?width/2:0),W=Math.Max(width,Math.Abs(a.X-b.X)),D=Math.Max(width,Math.Abs(a.Y-b.Y))};
@@ -50,9 +73,21 @@ public static class VillaLayout {
   var contour=new List<PlanBezier>();var roots=new List<Point>();int mains=0,gridPieces=0;
   bool ClearShape(IList<Point> shape)=>VillaGeometry.Inside(shape,poly)&&!reserved.Any(z=>shape.Any(q=>Layout.Inside(q,z))||z.Any(q=>Layout.Inside(q,shape))||!EdgesClear(shape,z));
   if(p.VillaExistingRoadsOnly){
+   poly=poly.Select(q=>new Point(Math.Round(q.X,8),Math.Round(q.Y,8))).ToList();
    foreach(var r in existing){
-    routes.Add(new PlanRoute{Use="aisle",Width=r.Width,Points=r.Points.Select(p.Local).ToList()});
-    foreach(var c in r.Curves??new List<PlanBezier>())contour.Add(new PlanBezier{A=p.Local(c.A),B=p.Local(c.B),C=p.Local(c.C),D=p.Local(c.D)});
+    Point LocalRoad(Point world){var q=p.Local(world);return new Point(Math.Round(q.X,8),Math.Round(q.Y,8));}
+    var curves=(r.Curves??new List<PlanBezier>()).Select(c=>new PlanBezier{A=LocalRoad(c.A),B=LocalRoad(c.B),C=LocalRoad(c.C),D=LocalRoad(c.D)}).ToList();
+    // For straight native segments use the measured centreline. A rotated snapshot can
+    // have an extra sample when its length falls a few ulps above an exact step.
+    var samples=r.Points.Select(LocalRoad).ToList();
+    if(curves.Count==1){
+     var curve=curves[0];var d=curve.D-curve.A;
+     if(SiteFrame.Dot(curve.C-curve.B,d)>=0&&(VillaGeometry.Nearest(curve.B,curve.A,curve.D)-curve.B).Length<1e-7&&(VillaGeometry.Nearest(curve.C,curve.A,curve.D)-curve.C).Length<1e-7){
+      curve.B=curve.A+d*(1d/3);curve.C=curve.A+d*(2d/3);
+      samples=VillaGeometry.Sample(curve,2);
+     }
+    }
+    routes.Add(new PlanRoute{Use="aisle",Width=r.Width,Points=samples,Curves=curves});contour.AddRange(curves);
     p.VillaRoots.Add(r.Points[0]);roots.Add(p.Local(r.Points[0]));
    }
   }else{
@@ -216,8 +251,26 @@ public static class VillaLayout {
 
   foreach(var r in roadSegments){var tangent=VillaGeometry.Unit(r.B-r.A);var box=VillaGeometry.Box((r.A+r.B)*.5,new Point(-tangent.Y,tangent.X),(r.B-r.A).Length,r.Width);var parcel=VillaGeometry.Bounds(box,1);parcel.PlacementOutline=box;p.Parcels.Add(parcel);occupied.Add(box);}
 
+  var frontageGrid=new ConstructionGraph.EdgeGrid();
+  for(int i=0;i<roadSegments.Length;i++){
+   var e=roadSegments[i];frontageGrid.Add(i,new ConstructionEdge{A=e.A,B=e.B},e.Width/2+8);
+  }
+  int Support(Point q){
+   var nearby=frontageGrid.At(q);double best=double.PositiveInfinity;int found=-1;
+   if(nearby!=null)foreach(int i in nearby){
+    var e=roadSegments[i];double d=(VillaGeometry.Nearest(q,e.A,e.B)-q).Length;
+    if(d<best){best=d;found=i;}
+   }
+   if(best<=8)return found;
+   for(int i=0;i<roadSegments.Length;i++){
+    var e=roadSegments[i];double d=(VillaGeometry.Nearest(q,e.A,e.B)-q).Length;
+    if(d<best){best=d;found=i;}
+   }
+   return found;
+  }
   var roadBounds=occupied.Select(b=>VillaGeometry.Bounds(b)).ToArray();
   // Retain only curve pieces whose centreline survived reachability filtering.
+  if(!p.VillaExistingRoadsOnly){
   contour=contour.Where(c=>roadSegments.Any(e=>c.NearBounds((e.A+e.B)*.5)&&(c.At(c.Parameter((e.A+e.B)*.5))-(e.A+e.B)*.5).Length<.1)).ToList();
   foreach(var curve in contour){
    var spans=roadSegments.Where(e=>curve.NearBounds((e.A+e.B)*.5)&&(curve.At(curve.Parameter((e.A+e.B)*.5))-(e.A+e.B)*.5).Length<.08&&(curve.At(curve.Parameter(e.A))-e.A).Length<.08&&(curve.At(curve.Parameter(e.B))-e.B).Length<.08)
@@ -226,19 +279,33 @@ public static class VillaLayout {
     if(end-s0.Start>.0001)routes.Add(new PlanRoute{Use=s0.Use,Width=s0.Width,Curves=new List<PlanBezier>{curve.Slice(s0.Start,end)}});i=j;
    }
   }
+  }
   o.Observation?.Stage("candidates");o.Observation?.Set("connections",roots.Count);o.Observation?.Set("rejectedConnections",p.VillaRejectedConnections.Count);o.Observation?.Set("gridPieces",gridPieces);
   bool mixedSizes=selected.Select(a=>(a.Width,a.Depth)).Distinct().Skip(1).Any();
   if(mixedSizes)selected=selected.OrderByDescending(a=>a.Width*a.Depth).ThenBy(a=>a.Id,StringComparer.Ordinal).ToList();
   int index=0;var candidates=new List<Parcel>();var mainCandidates=new HashSet<Parcel>();
+  var candidateCenters=new SpatialLookup<Parcel>(8);
   void Place(Point roadPoint,Point tangent,double nativeWidth,int sign,string use){
    o.Cancellation.ThrowIfCancellationRequested();
    o.Observation?.Add("attempted");var a=selected[index++%selected.Count];double width=Spacing(a.Width,roadPoint,0,o),d=Spacing(a.Depth,roadPoint,1,o);
    var outward=new Point(-tangent.Y,tangent.X)*sign;var forward=outward*-1;
    var center=roadPoint+outward*(nativeWidth/2+frontageSetback+a.Depth/2);
+   bool streetFront=p.VillaExistingRoadsOnly;
+   if(streetFront){width=Math.Max(a.Width,width);d=Math.Max(a.Depth,d);}
    var envelope=VillaGeometry.Box(center,forward,width,d);
+   // The chosen boundary may lie just behind the sidewalk. Move the whole
+   // lot inward only as far as native frontage can still reach the road.
+   double setback=0;
+   if(streetFront){
+    while(setback<=Math.Min(7.5,o.VillaFrontageReach+1)&&
+          (!VillaGeometry.Inside(VillaGeometry.Box(center,forward,a.Width,a.Depth),poly)||!VillaGeometry.Inside(envelope,poly))){
+     setback+=.5;center=center+outward*.5;envelope=VillaGeometry.Box(center,forward,width,d);
+    }
+    if(setback>Math.Min(7.5,o.VillaFrontageReach+1))return;
+   }
    if(!ClearShape(envelope)){o.Observation?.Add("boundaryRejected");return;}
    // Extra spacing separates houses, without extending the road collision footprint.
-   var roadFootprint=VillaGeometry.Box(center,forward,Math.Min(width,a.Width),Math.Min(d,a.Depth));
+   var roadFootprint=VillaGeometry.Box(center,forward,streetFront?a.Width:Math.Min(width,a.Width),streetFront?a.Depth:Math.Min(d,a.Depth));
    var bounds=VillaGeometry.Bounds(roadFootprint);
    bool hitsRoad=false;
    for(int i=0;i<roadBounds.Length;i++){var road=roadBounds[i];
@@ -249,25 +316,27 @@ public static class VillaLayout {
    var fullLot=VillaGeometry.Box(center,forward,a.Width,a.Depth);
    if(!ClearShape(fullLot)){o.Observation?.Add("boundaryRejected");return;}
    // The supporting street must be internal along the full frontage, not an external approach.
-   if(!Layout.Inside(roadPoint,poly)||Enumerable.Range(0,poly.Count).Min(i=>(VillaGeometry.Nearest(roadPoint,poly[i],poly[(i+1)%poly.Count])-roadPoint).Length)<nativeWidth/2+2)return;
+   if(!streetFront&&(!Layout.Inside(roadPoint,poly)||Enumerable.Range(0,poly.Count).Min(i=>(VillaGeometry.Nearest(roadPoint,poly[i],poly[(i+1)%poly.Count])-roadPoint).Length)<nativeWidth/2+2))return;
    // Do not place frontage across a junction or a sharply curving approach.
    var side=new Point(forward.Y,-forward.X);var front=center+forward*(a.Depth/2);
    foreach(double u in new[]{-a.Width*.45,0,a.Width*.45}){
-    var target=front+side*u;bool supported=roadSegments.Any(e=>{
+    var target=front+side*u;var nearby=frontageGrid.At(target);bool supported=nearby!=null&&nearby.Any(id=>{var e=roadSegments[id];
      var dir=VillaGeometry.Unit(e.B-e.A);if(Math.Abs(SiteFrame.Dot(dir,side))<.94)return false;
      var at=VillaGeometry.Nearest(target,e.A,e.B);double gap=(at-target).Length-e.Width/2;
-     return SiteFrame.Dot(at-target,forward)>0&&gap>=-.5&&gap<=Math.Min(7.9,frontageSetback+2);
+     return SiteFrame.Dot(at-target,forward)>0&&gap>=-.5&&gap<=Math.Min(7.9,setback+frontageSetback+2);
     });if(!supported){o.Observation?.Add("frontRejected");return;}
    }
    var lot=new Parcel{Kind=0,AssetId=a.Id,X=center.X-a.Width/2,Y=center.Y-a.Depth/2,W=a.Width,D=a.Depth,Homes=a.Homes,PlacementForward=forward,CompactBounds=VillaGeometry.Bounds(envelope),PlacementOutline=envelope};
    lot.FloorArea=Math.Min(a.Width*a.Depth,a.GeometryWidth>0&&a.GeometryDepth>0?a.GeometryWidth*a.GeometryDepth:a.Width*a.Depth*.7)*Math.Max(1,Math.Floor(a.Height/3));
-   if(!candidates.Any(c=>(new Point(c.X-lot.X,c.Y-lot.Y)).Length<.4&&SiteFrame.Dot(c.PlacementForward.Value,forward)>.999)){candidates.Add(lot);if(use=="main")mainCandidates.Add(lot);}
+   if(candidateCenters.At(lot.X,lot.Y).Any(c=>(new Point(c.X-lot.X,c.Y-lot.Y)).Length<.4&&SiteFrame.Dot(c.PlacementForward.Value,forward)>.999))return;
+   candidateCenters.Add(lot,lot.X-.4,lot.Y-.4,lot.X+.4,lot.Y+.4);
+   candidates.Add(lot);if(use=="main")mainCandidates.Add(lot);
   }
-  double spacing=selected.Max(a=>Span(a.Width,a.GeometryWidth,o));
+  double spacing=selected.Max(a=>p.VillaExistingRoadsOnly?Math.Max(a.Width,Span(a.Width,a.GeometryWidth,o)):Span(a.Width,a.GeometryWidth,o));
   // Curved/perimeter frontage gets priority over the central orthogonal infill.
   foreach(var curve in contour){var points=VillaGeometry.Sample(curve,.5);double travel=0,next=spacing/2;
    for(int i=1;i<points.Count;i++){double length=(points[i]-points[i-1]).Length;while(next<=travel+length){double u=(next-travel)/Math.Max(.0001,length);var at=points[i-1]+(points[i]-points[i-1])*u;var tangent=VillaGeometry.Unit(curve.Tangent((i-1+u)/(points.Count-1)));
-     var support=roadSegments.OrderBy(e=>(VillaGeometry.Nearest(at,e.A,e.B)-at).Length).First();foreach(int sign in new[]{-1,1})Place(at,tangent,support.Width,sign,support.Use);next+=spacing;}travel+=length;}
+     var support=roadSegments[Support(at)];foreach(int sign in new[]{-1,1})Place(at,tangent,support.Width,sign,support.Use);next+=spacing;}travel+=length;}
   }
   foreach(var r in roadSegments.Where(r=>(r.B-r.A).Length>=spacing+12)){
    var tangent=VillaGeometry.Unit(r.B-r.A);if(contour.Any(c=>c.NearBounds((r.A+r.B)*.5)&&(c.At(c.Parameter((r.A+r.B)*.5))-(r.A+r.B)*.5).Length<.1))continue;
@@ -275,9 +344,10 @@ public static class VillaLayout {
   }
   // Fill leftover frontage with shifted candidates; fixed row phase must not
   // strand a whole house-width near intersections or the end of a curve.
-  foreach(var curve in contour){var pts=VillaGeometry.Sample(curve,1);for(int i=1;i<pts.Count-1;i++){
+  foreach(var curve in contour){
+   var pts=VillaGeometry.Sample(curve,1);for(int i=1;i<pts.Count-1;i++){
    var at=pts[i];var tangent=VillaGeometry.Unit(curve.Tangent(i/(double)(pts.Count-1)));
-   var nearest=roadSegments.OrderBy(e=>(VillaGeometry.Nearest(at,e.A,e.B)-at).Length).First();
+   var nearest=roadSegments[Support(at)];
    if((VillaGeometry.Nearest(at,nearest.A,nearest.B)-at).Length>.1)continue;
    foreach(int sign in new[]{-1,1})Place(at,tangent,nearest.Width,sign,nearest.Use);
   }}
@@ -378,15 +448,30 @@ public static class VillaLayout {
   o.Observation?.Stage("curves");
   // Reconstruct only surviving Bezier intervals after pruning. Metadata alone
   // must never bridge a removed road span in the native construction output.
+  if(!p.VillaExistingRoadsOnly){
   routes.RemoveAll(r=>r.Points.Count==0&&r.Curves?.Count>0);
   var finalEdges=ConstructionGraph.Create(p);
   foreach(var c in contour){var intervals=finalEdges.Where(e=>c.NearBounds(p.Local((e.A+e.B)*.5))&&(c.At(c.Parameter(p.Local(e.A)))-p.Local(e.A)).Length<.08&&(c.At(c.Parameter(p.Local(e.B)))-p.Local(e.B)).Length<.08&&(c.At(c.Parameter(p.Local((e.A+e.B)*.5)))-p.Local((e.A+e.B)*.5)).Length<.08).Select(e=>new{Start=Math.Min(c.Parameter(p.Local(e.A)),c.Parameter(p.Local(e.B))),End=Math.Max(c.Parameter(p.Local(e.A)),c.Parameter(p.Local(e.B))),e.Width,e.Use}).OrderBy(e=>e.Start).ToArray();
    for(int i=0;i<intervals.Length;){var a=intervals[i];double end=a.End;int j=i+1;while(j<intervals.Length&&intervals[j].Use==a.Use&&intervals[j].Start-end<.0001){end=intervals[j].End;j++;}if(end-a.Start>.0001)routes.Add(new PlanRoute{Use=a.Use,Width=a.Width,Curves=new List<PlanBezier>{c.Slice(a.Start,end)}});i=j;}
   }
+  }
   var committedEdges=ConstructionGraph.Create(p);
+  if(p.VillaExistingRoadsOnly){
+   o.Observation?.Stage("blockAlleys");
+   VillaBlockAlleys.Add(p,poly,existing,reserved,selected,o,committedEdges);
+   if(p.ConstructionRoutes.Count>0)committedEdges=ConstructionGraph.Create(p);
+  }
   p.VillaEmptyBlocks=p.VillaExistingRoadsOnly?0:VillaRoadRules.EmptyBlocks(p,committedEdges).Count;
   p.Parcels.RemoveAll(r=>r.Kind==1);occupied.Clear();occupied.AddRange(p.Parcels.Where(r=>r.Kind==0).Select(r=>r.PlacementOutline));
 
+  if(p.VillaExistingRoadsOnly){
+   foreach(var alley in p.ConstructionRoutes){
+    var a=alley.Points[0];var b=alley.Points[1];var axis=VillaGeometry.Unit(b-a);
+    var box=VillaGeometry.Box((a+b)*.5,new Point(-axis.Y,axis.X),(b-a).Length,alley.Width);
+    var parcel=VillaGeometry.Bounds(box,1);parcel.PlacementOutline=box;p.Parcels.Add(parcel);
+   }
+  }
+  else{
   foreach(var edge in committedEdges){var a=p.Local(edge.A);var b=p.Local(edge.B);var t=VillaGeometry.Unit(b-a);var box=VillaGeometry.Box((a+b)*.5,new Point(-t.Y,t.X),(b-a).Length,edge.Width);var parcel=VillaGeometry.Bounds(box,1);parcel.PlacementOutline=box;p.Parcels.Add(parcel);occupied.Add(box);}
 
   // Coalesce unused cells into strips; existing tree/Grass Sprites integration consumes green parcels.
@@ -395,14 +480,15 @@ public static class VillaLayout {
   const double cell=4;
   for(double y=y0;!p.VillaExistingRoadsOnly&&y+cell<=y1;y+=cell){o.Cancellation.ThrowIfCancellationRequested();double start=double.NaN;for(double x=x0;x<=x1;x+=cell){var tile=new Parcel{Kind=4,X=x,Y=y,W=cell,D=cell};var corners=tile.Corners;bool free=x+cell<=x1&&Clear(tile)&&!obstacles.Any(b=>b.bounds.X<=x+cell&&b.bounds.X+b.bounds.W>=x&&b.bounds.Y<=y+cell&&b.bounds.Y+b.bounds.D>=y&&VillaGeometry.Overlap(b.shape,corners));if(free&&double.IsNaN(start))start=x;if(!free&&!double.IsNaN(start)){p.Parcels.Add(new Parcel{Kind=4,X=start,Y=y,W=x-start,D=cell});start=double.NaN;}}}
   p.GrassPockets.AddRange(p.Parcels.Where(r=>r.Kind==4));
+  }
   VillaVariety.Assign(p.Parcels.Where(r=>r.Kind==0).ToList(),selected);
   o.Observation?.Stage("summary");
   p.Homes=p.Parcels.Sum(r=>r.Homes);p.Far=p.Parcels.Sum(r=>r.FloorArea)/p.Area*100;p.RequestedParcels=p.Parcels.Count;p.ParcelLimit=o.MaxParcels;
   if(p.Parcels.Count>o.MaxParcels)throw new PlanLimitException("AP.LimitParcels",p.Parcels.Count,o.MaxParcels);
   p.VillaPedestrianWarnings=0;
   p.Diagnostics="villa connections="+roots.Count+"/"+gates.Count+" local axes="+mains+" gridPieces="+gridPieces;
-  p.RequiredAccessFailures=roots.Count==0?1:FrontageNetwork.Missing(p,selected,aisle,frontageSetback);
-  if(p.VillaExistingRoadsOnly){p.Diagnostics+=" existingRoadLength="+p.VillaExistingRoadLength.ToString("F1")+" densityMPerHa="+p.VillaRoadDensity.ToString("F1");p.Parcels.RemoveAll(r=>r.Kind!=0);p.GrassPockets.Clear();}
+  p.RequiredAccessFailures=roots.Count==0?1:FrontageNetwork.Missing(p,selected,aisle,frontageSetback,preparedGraph:committedEdges);
+  if(p.VillaExistingRoadsOnly){p.Diagnostics+=" existingRoadLength="+p.VillaExistingRoadLength.ToString("F1")+" densityMPerHa="+p.VillaRoadDensity.ToString("F1");}
   return p;
  }
  static bool EdgesClear(IList<Point> a,IList<Point> b){for(int i=0;i<a.Count;i++)for(int j=0;j<b.Count;j++){var p=a[i];var q=a[(i+1)%a.Count];var r=b[j];var s=b[(j+1)%b.Count];if(Layout.Cross(q-p,r-p)*Layout.Cross(q-p,s-p)<-1e-8&&Layout.Cross(s-r,p-r)*Layout.Cross(s-r,q-r)<-1e-8)return false;}return true;}

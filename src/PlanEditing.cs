@@ -107,16 +107,16 @@ public partial class PlanSystem {
   if(!World.GetOrCreateSystemManaged<InvisibleRoadPrefabs>().Available){Status="AP.RoadPackMissing";return;}
   if(networkRevision!=World.GetOrCreateSystemManaged<InvisibleRoadPrefabs>().Revision){CatalogNetworks();Status="AP.CatalogLoading";return;}
   if(LayoutOutdated)return;
-  if(Network("main")==null||Network("aisle")==null||!ApartmentAisle(Network("aisle"))){Status="AP.NetworkUnavailable";return;}
+  if(Draft?.ReferenceStreetsOnly()!=true&&(Draft?.VillaExistingRoadsOnly!=true&&Network("main")==null||!ApartmentAisle(Network("aisle")))){Status="AP.NetworkUnavailable";return;}
   if(Draft?.Villa==true&&(Draft.RequiredAccessFailures>0)){Status="AP.Villa.NoConnection";return;}
   if(Draft==null||!Draft.Parcels.Exists(p=>p.Kind==0)){Status="AP.NeedBuildings";return;}
   if(Draft.Parcels.Any(p=>p.Kind==2&&p.ParkingSpaces>0)&&!ResolveParkingDecal(out _)){Status="AP.ParkingDecalMissing";return;}
   if(Draft.Parcels.Any(p=>p.Kind==2&&p.ParkingSpaces>0&&(Math.Abs((p.ParkingAlongX?p.W:p.D)/p.ParkingSpaces-ParkingPitch)>.01||(p.ParkingAlongX?p.D:p.W)+.01<DecalDepth))){Status="AP.ParkingDecalRecalculate";return;}
   frontageDetails.Clear();
-  int missingFronts=FrontageNetwork.Missing(Draft,Assets,Network("aisle").Width,Mod.Options.ParkingPavingMargin,frontageDetails,evidence:FrontageEvidence);
+  int missingFronts=FrontageNetwork.Missing(Draft,Assets,Network("aisle")?.Width??0,Mod.Options.ParkingPavingMargin,frontageDetails,evidence:FrontageEvidence);
   FrontageMissing=missingFronts;
   foreach(var detail in frontageDetails)Trace.Event("construction.frontage.missing",detail);
-  Trace.Event("construction.frontage.network","missing="+missingFronts+" network="+Network("aisle").Id);
+  Trace.Event("construction.frontage.network","missing="+missingFronts+" network="+(Network("aisle")?.Id??"existing"));
   if(missingFronts>0){Status="AP.FrontageRecalculate";return;}
   if(!Draft.Villa&&Entrances.Count==0){Status="AP.PickEntrance";return;}
   if(Draft.RequiredAccessFailures>0){Status="AP.AccessIncomplete";return;}

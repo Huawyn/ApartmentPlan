@@ -12,7 +12,7 @@ assert.equal(ids(order(items,'builtin','다',[],8,x=>x)),'나,라');
 assert.equal(ids(order(items,'roadBuilder',undefined,[],8,x=>x)),'가');
 assert.equal(ids(order([{Id:'rb',Width:8,Builtin:true,RoadBuilder:true}],'builtin',undefined,[],8,x=>x)),'');
 assert.equal(ids(order(items,'all',undefined,null,NaN,x=>x)),'가,나,다,라,마');
-assert.equal(label(7.12345,'?'),'7.12 m');assert.equal(label(8,'?'),'8 m');assert.equal(label(NaN,'?'),'?');
+assert.equal(label(7.12345,'?'),'7.12\u00a0m');assert.equal(label(8,'?'),'8\u00a0m');assert.equal(label(NaN,'?'),'?');
 assert.equal(ids(items),'라,나,가,다,마');
 console.log('PASS source filters / selected and recent priority / width distance / Korean tie order / unknown widths / labels / input preservation');
 
@@ -20,3 +20,11 @@ assert.equal(context.exports.compareNetworkNames('도로 2','도로 10'),-1);
 assert.equal(context.exports.compareNetworkNames('가로','나로'),-1);
 assert.equal(context.exports.compareNetworkNames('ROAD 02','road 2'),0);
 console.log('PASS game runtime without Intl / natural numeric order');
+
+const {canSelectNetwork}=context.exports;
+const road={Car:true,Walk:true,Path:false,BuildingAccess:true,TwoWay:true,Internal:true};
+assert(canSelectNetwork(road,'main',true));
+assert(!canSelectNetwork({...road,TwoWay:false},'main',true));
+assert(canSelectNetwork({...road,TwoWay:false},'main',false));
+assert(!canSelectNetwork({...road,BuildingAccess:false},'main',true));
+console.log('PASS villa main road picker applies the two-way requirement');

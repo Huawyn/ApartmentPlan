@@ -34,23 +34,50 @@ public partial class PlanSystem {
  // Read native entities on the game thread; only immutable geometry reaches the worker.
  List<PlanRoute> CollectVillaExistingRoads(){
   var result=new List<PlanRoute>();if(!Villa||!Layout.Valid(Boundary))return result;
-  var bounds=new Bounds2(new float2((float)Boundary.Min(p=>p.X),(float)Boundary.Min(p=>p.Y)),new float2((float)Boundary.Max(p=>p.X),(float)Boundary.Max(p=>p.Y)));
+  // Query by the maximum supported road half-width. The catalog can lag runtime Road Builder updates.
+  var padding=50f+Mod.Options.VillaConnectionDistance;
+  var bounds=new Bounds2(new float2((float)Boundary.Min(p=>p.X)-padding,(float)Boundary.Min(p=>p.Y)-padding),new float2((float)Boundary.Max(p=>p.X)+padding,(float)Boundary.Max(p=>p.Y)+padding));
   using(var entities=new NativeList<Entity>(Allocator.Temp)){
    var tree=World.GetOrCreateSystemManaged<Game.Net.SearchSystem>().GetNetSearchTree(true,out var job);job.Complete();var query=new WalkRoadQuery{Bounds=bounds,Items=entities};tree.Iterate(ref query);
    var heights=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();var seen=new HashSet<Entity>();
    foreach(var e in entities){
     if(!seen.Add(e)||!EntityManager.Exists(e)||EntityManager.HasComponent<Deleted>(e)||EntityManager.HasComponent<Temp>(e)||EntityManager.HasComponent<Owner>(e)||!EntityManager.HasComponent<Game.Net.Curve>(e)||!EntityManager.HasComponent<PrefabRef>(e))continue;
-    var choice=Networks.Find(n=>n.Entity==EntityManager.GetComponentData<PrefabRef>(e).m_Prefab&&n.Car&&n.Walk&&!n.Path);if(choice==null)continue;
+    var prefab=EntityManager.GetComponentData<PrefabRef>(e).m_Prefab;
+    if(!EntityManager.HasComponent<RoadData>(prefab)||
+       !EntityManager.HasBuffer<Game.Buildings.ConnectedBuilding>(e)||
+       !EntityManager.HasBuffer<Game.Net.SubLane>(e))continue;
+    bool car=false;
+    foreach(var item in EntityManager.GetBuffer<Game.Net.SubLane>(e,true)){
+     var lane=item.m_SubLane;
+     if(!EntityManager.HasComponent<Game.Net.CarLane>(lane)||!EntityManager.HasComponent<PrefabRef>(lane)||
+        EntityManager.HasComponent<Deleted>(lane)||EntityManager.HasComponent<Temp>(lane))continue;
+     var lanePrefab=EntityManager.GetComponentData<PrefabRef>(lane).m_Prefab;
+     if(EntityManager.HasComponent<CarLaneData>(lanePrefab)&&
+        (EntityManager.GetComponentData<CarLaneData>(lanePrefab).m_RoadTypes&Game.Net.RoadTypes.Car)!=0){car=true;break;}
+    }
+    if(!car)continue;
+    float width=EntityManager.HasComponent<NetGeometryData>(prefab)?EntityManager.GetComponentData<NetGeometryData>(prefab).m_DefaultWidth:0;
+    if(EntityManager.HasComponent<Game.Net.Composition>(e)){
+     var composition=EntityManager.GetComponentData<Game.Net.Composition>(e).m_Edge;
+     if(EntityManager.HasComponent<NetCompositionData>(composition)){
+      var data=EntityManager.GetComponentData<NetCompositionData>(composition);
+      if((data.m_Flags.m_General&(CompositionFlags.General.Elevated|CompositionFlags.General.Tunnel))!=0)continue;
+      if(data.m_Width>0)width=data.m_Width;
+     }
+    }
+    if(!math.isfinite(width)||width<=0||width>100)continue;
     var native=EntityManager.GetComponentData<Game.Net.Curve>(e).m_Bezier;
     var c=new PlanBezier{A=new Point(native.a.x,native.a.z),B=new Point(native.b.x,native.b.z),C=new Point(native.c.x,native.c.z),D=new Point(native.d.x,native.d.z)};
-    var points=VillaGeometry.Sample(c,2);bool internalRoad=false,grounded=true;
+    var points=VillaGeometry.Sample(c,2);bool nearby=false,grounded=true;
     for(int i=0;i<points.Count;i++){
-     var q=points[i];if(!Layout.Inside(q,Boundary))continue;
+     var q=points[i];
+     if(!Layout.Inside(q,Boundary)&&TowerGeometry.Distance(q,Boundary)>width/2+Mod.Options.VillaConnectionDistance)continue;
+     nearby=true;
      var xyz=MathUtils.Position(native,i/(float)(points.Count-1));var ground=Game.Simulation.TerrainUtils.SampleHeight(ref heights,xyz);
      if(Math.Abs(xyz.y-ground)>2){grounded=false;break;}
-     if(TowerGeometry.Distance(q,Boundary)>choice.Width/2+2)internalRoad=true;
+
     }
-    if(grounded&&internalRoad)result.Add(new PlanRoute{Use="aisle",Width=choice.Width,Points=points,Curves=new List<PlanBezier>{c}});
+    if(grounded&&nearby)result.Add(new PlanRoute{Use="aisle",Width=width,Points=points,Curves=new List<PlanBezier>{c}});
    }
   }
   Trace.Event("villa.existingRoads.snapshot","roads="+result.Count);return result;
@@ -70,7 +97,8 @@ public partial class PlanSystem {
     var curve=EntityManager.GetComponentData<Game.Net.Curve>(e).m_Bezier;
     void Offer(float3 q,bool junction,List<Point> arms=null){
      var road=new Point(q.x,q.z);var edge=SiteFrame.Nearest(Boundary,road,out var inward);
-     if((edge-road).Length>choice.Width/2+Mod.Options.VillaConnectionDistance||Layout.Inside(road,Boundary))return;
+     double distance=(edge-road).Length;
+     if(distance>choice.Width/2+Mod.Options.VillaConnectionDistance||Layout.Inside(road,Boundary)&&distance>choice.Width/2)return;
      var ground=new float3((float)edge.X,0,(float)edge.Y);ground.y=Game.Simulation.TerrainUtils.SampleHeight(ref heights,ground);if(Math.Abs(ground.y-q.y)>2)return;
      if(!Layout.Inside(edge+inward*4,Boundary))return;
      int side=Enumerable.Range(0,Boundary.Count).OrderBy(i=>(BoundarySnap.Nearest(edge,new SnapEdge(Boundary[i],Boundary[(i+1)%Boundary.Count],1))-edge).Length).First();
@@ -90,13 +118,13 @@ public partial class PlanSystem {
       }Offer(EntityManager.GetComponentData<Game.Net.Node>(node).m_Position,true,arms);
      }
     }
-    if(requested.HasValue){var at=new float3((float)requested.Value.X,0,(float)requested.Value.Y);MathUtils.Distance(curve,at,out float manualT);Offer(MathUtils.Position(curve,manualT),false);continue;}
+    if(requested.HasValue){var at=new float3((float)requested.Value.X,0,(float)requested.Value.Y);MathUtils.Distance(curve.xz,at.xz,out float manualT);Offer(MathUtils.Position(curve,manualT),false);continue;}
     // Major boundary chains, rather than each short polygon edge, define the
     // midpoint of the adjacent road frontage. Resolve it onto a real road curve.
-    foreach(var side in VillaGeometry.BoundarySides(Boundary)){var mid=VillaGeometry.ChainMidpoint(side);var at=new float3((float)mid.X,0,(float)mid.Y);MathUtils.Distance(curve,at,out float t);Offer(MathUtils.Position(curve,t),false);}
+    foreach(var side in VillaGeometry.BoundarySides(Boundary)){var mid=VillaGeometry.ChainMidpoint(side);var at=new float3((float)mid.X,0,(float)mid.Y);MathUtils.Distance(curve.xz,at.xz,out float t);Offer(MathUtils.Position(curve,t),false);}
     // One candidate per boundary side/nearby road, with nearby existing junctions preferred.
     for(int i=0;i<Boundary.Count;i++){
-     var mid=(Boundary[i]+Boundary[(i+1)%Boundary.Count])*.5;var at=new float3((float)mid.X,0,(float)mid.Y);MathUtils.Distance(curve,at,out float t);Offer(MathUtils.Position(curve,t),false);
+     var mid=(Boundary[i]+Boundary[(i+1)%Boundary.Count])*.5;var at=new float3((float)mid.X,0,(float)mid.Y);MathUtils.Distance(curve.xz,at.xz,out float t);Offer(MathUtils.Position(curve,t),false);
     }
    }
   }

@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 namespace ApartmentPlan {
 // Worker-owned, bounded numeric evidence. Never stores names, coordinates or replay text.
 internal sealed class PlanningObservation {
- internal static readonly string[] Stages={"validation","entranceCourts","roads","candidates","packing","routing","frontJoins","overlayRibbons","walks","pruning","curves","parks","summary"};
+ internal static readonly string[] Stages={"validation","entranceCourts","roads","candidates","packing","routing","frontJoins","overlayRibbons","walks","pruning","curves","parks","summary","blockAlleys"};
  internal static readonly string[] Metrics={"version","planMode","outcome","stage","totalMs","boundaryPoints","entrances","assets","zones","manualRoads","roadCm","aisleCm","assetMinWidthCm","assetMaxWidthCm","assetMinDepthCm","assetMaxDepthCm","villaRows","villaMesh","villaCentralRoad","villaFollowBoundary","villaGapCm","villaBoundaryCm","villaMainSpacingCm","villaMaxBuildings","villaConnections","existingRoads","parkingWidthCm","parkingDepthCm","attempted","boundaryRejected","courtRejected","frontRejected","roadRejected","candidates","packed","connections","rejectedConnections","gridPieces","routeAttempts","unreachable","searchCalls","searchNodes","searchVisits","searchLimits","rejectTurnGap","rejectBoundary","rejectBuilding","rejectExcluded","rejectGateBranch","rejectParallel","rejectSearch","buildings","routes","curves","parcels","accessFailures","parkingFailures","villaThrough","villaEmptyBlocks","villaExistingOnly"};
  internal static readonly HashSet<string> Allowed=new HashSet<string>(Metrics.Concat(Stages.Select(s=>s+"Ms")).Concat(TowerRules.Definitions.Select(r=>"tower"+r.Id+"X100")));
  readonly Dictionary<string,int> values=new Dictionary<string,int>();
@@ -20,7 +20,7 @@ internal sealed class PlanningObservation {
  internal void Add(string key){Set(key,(values.TryGetValue(key,out int v)?(double)v:0)+1);}
  internal void Stage(string next){CloseStage();stage=next;Set("stage",Array.IndexOf(Stages,next)+1);phase=clock.ElapsedMilliseconds;}
  void CloseStage(){if(stage!=null){string key=stage+"Ms";Set(key,(values.TryGetValue(key,out int v)?v:0)+clock.ElapsedMilliseconds-phase);}}
- internal void Result(Plan p){Set("buildings",p.Parcels.Count(q=>q.Kind==0));Set("routes",p.Routes.Count+p.ConstructionRoutes.Count);Set("curves",p.Routes.Sum(r=>r.Curves?.Count??0));Set("parcels",p.Parcels.Count);Set("accessFailures",p.RequiredAccessFailures);Set("parkingFailures",p.ParkingAccessFailures);if(p.Villa){Set("villaThrough",p.VillaThrough?1:0);Set("villaEmptyBlocks",p.VillaEmptyBlocks);Set("villaExistingOnly",p.VillaExistingRoadsOnly?1:0);}}
+ internal void Result(Plan p){Set("buildings",p.Parcels.Count(q=>q.Kind==0));Set("routes",p.Routes.Count+p.ConstructionRoutes.Count);Set("curves",p.Routes.Sum(r=>r.Curves?.Count??0));Set("parcels",p.Parcels.Count);Set("accessFailures",p.RequiredAccessFailures);Set("parkingFailures",p.ParkingAccessFailures);if(p.Villa){Set("villaThrough",p.VillaThrough?1:0);Set("villaEmptyBlocks",p.VillaEmptyBlocks);Set("villaExistingOnly",p.ReferenceStreetsOnly()?1:0);}}
  internal Dictionary<string,int> Finish(int outcome){CloseStage();stage=null;Set("outcome",outcome);Set("totalMs",clock.ElapsedMilliseconds);return new Dictionary<string,int>(values);}
 }
 }

@@ -43,7 +43,7 @@ public partial class PlanSystem {
   foreach(var asset in Assets.Where(a=>Selected.Contains(a.Id)))EnsureAccessProfile(asset);
   if(Villa){if(VillaConnections.Any(c=>c.Tangent.Length<.1&&(c.Arms==null||c.Arms.Count==0)))DetectVillaConnections();SyncVillaEntrances();}
   var input=new LayoutInput{Boundary=Boundary,Entrances=Entrances,Assets=Assets.Where(a=>Selected.Contains(a.Id)).ToList(),Options=ConstructionOptions(),Ramps=Ramps,Zones=Zones,Roads=Roads};
-  if(Villa)input.Options.VillaExistingRoads=existingVillaRoads;
+  if(Villa){input.Options.VillaExistingRoads=existingVillaRoads;input.Options.VillaFrontageReach=Mod.Options.VillaConnectionDistance;}
   layoutReasons.Clear();failedLayoutStatus=null;failedLayoutInput=null;
   var json=JsonConvert.SerializeObject(input);input=JsonConvert.DeserializeObject<LayoutInput>(json);failedLayoutInput=json;
   string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)+"Low","Colossal Order","Cities Skylines II","Logs","ApartmentPlan");

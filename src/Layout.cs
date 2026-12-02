@@ -74,6 +74,7 @@ public sealed class LayoutOptions {
  public bool Tower,TowerFacility,TowerEntrancePaving=true;public int TowerTurnStyle=2;public Asset TowerParking;public string TowerSurface="Tiles Surface 01",TowerEntranceSurface="Pavement Surface 01";
  public bool Villa,VillaMesh=true,VillaFollowBoundary=true,VillaCentralRoad=true;
  public List<PlanRoute> VillaExistingRoads=new List<PlanRoute>();public double VillaGap=0,VillaReduction=3,VillaMainSpacing=120,VillaBoundary=2,VillaSetback=0;
+ public double VillaFrontageReach=4;
  public int VillaRows=2,VillaMaxBuildings=500;
  public List<VillaConnection> VillaConnections=new List<VillaConnection>();
  internal PlanningObservation Observation {get;set;}
@@ -113,6 +114,8 @@ public sealed class Plan {
  public List<List<Point>> TowerEntryOutlines=new List<List<Point>>();public double TowerWalkGap=1;
  public bool Tower;public string TowerSurface="Tiles Surface 01",TowerEntranceSurface="Pavement Surface 01";public List<Parcel> TowerPaving=new List<Parcel>(),TowerEntryPaving=new List<Parcel>();
  public int VillaPedestrianWarnings;
+ // Existing villa streets are references. Only ConstructionRoutes are added to the city.
+ public bool ReferenceStreetsOnly()=>VillaExistingRoadsOnly&&ConstructionRoutes.Count==0;
  public bool Villa;public bool VillaExistingRoadsOnly;public double VillaExistingRoadLength,VillaRoadDensity;public bool VillaThrough;public int VillaEmptyBlocks;public List<Point> VillaRoots=new List<Point>();public List<Point> VillaRejectedConnections=new List<Point>();
  public List<Parcel> PavementPads=new List<Parcel>();
  public List<Parcel> GrassPockets=new List<Parcel>();

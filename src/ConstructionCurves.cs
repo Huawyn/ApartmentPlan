@@ -14,7 +14,15 @@ public sealed class ConstructionCourse {public PlanBezier Curve;public string Us
 public static class ConstructionCurves {
  public static List<ConstructionCourse> Create(Plan plan){
   if(plan.AdditionCourses!=null)return plan.AdditionCourses.ToList();
-  if(plan.VillaExistingRoadsOnly)return new List<ConstructionCourse>();
+  if(plan.VillaExistingRoadsOnly){
+   var alleys=new List<ConstructionCourse>();
+   foreach(var route in plan.ConstructionRoutes){
+    if(route.Points.Count!=2||route.Use!="aisle")continue;
+    var a=plan.World(route.Points[0]);var b=plan.World(route.Points[1]);
+    alleys.Add(new ConstructionCourse{Use=route.Use,Width=route.Width,Curve=new PlanBezier{A=a,B=a+(b-a)*(1d/3),C=a+(b-a)*(2d/3),D=b}});
+   }
+   return alleys;
+  }
   if(plan.TowerAlgorithmVersion>=1)return TowerConstruction.Create(plan);
   // Build oblique slab graphs in row coordinates before any endpoint rounding.
   if(!plan.Villa&&!plan.Tower&&Math.Abs(plan.Right.X*plan.Right.Y)>1e-8){

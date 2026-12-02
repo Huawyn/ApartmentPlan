@@ -1,5 +1,11 @@
 export type NetworkItem={Id:string;Width:number;RoadBuilder?:boolean;Builtin?:boolean};
 export type NetworkFilter='all'|'roadBuilder'|'builtin';
+type NetworkAccess={Car:boolean;Walk:boolean;Path:boolean;BuildingAccess:boolean;TwoWay:boolean;Internal:boolean};
+export function canSelectNetwork(network:NetworkAccess,role:string,villa:boolean):boolean{
+ if(role==='main')return network.Car&&network.Walk&&!network.Path&&network.BuildingAccess&&(!villa||network.TwoWay);
+ if(role==='pedestrian')return network.Path&&network.Walk&&!network.Car;
+ return network.Internal;
+}
 export function orderNetworks<T extends NetworkItem>(items:T[],filter:NetworkFilter,selected:string|undefined,recent:unknown,targetWidth:number,name:(id:string)=>string):T[]{
  const ranks=new Map<string,number>();
  if(selected)ranks.set(selected,0);
@@ -14,7 +20,7 @@ export function orderNetworks<T extends NetworkItem>(items:T[],filter:NetworkFil
  });
 }
 export function roadWidthLabel(width:number|undefined,unknown:string):string{
- return typeof width==='number'&&Number.isFinite(width)&&width>0?`${Number(width.toFixed(2))} m`:unknown;
+ return typeof width==='number'&&Number.isFinite(width)&&width>0?`${Number(width.toFixed(2))}\u00a0m`:unknown;
 }
 
 // Coherent UI does not provide Intl. Hangul syllables sort in 가나다 order by code point.
