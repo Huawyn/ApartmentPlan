@@ -566,7 +566,7 @@
   "AP.AutoCalculate": "自動計算",
   "AP.AutoCalculateHint": "修改後自動計算。重新開啟時會計算目前方案。",
   "AP.CalculationNeeded": "需要計算",
-  "AP.Network.RoadBuilderOnly": "僅限「Road Builder」",
+  "AP.Network.RoadBuilderOnly": "僅限「道路建造器」",
   "AP.Network.BuiltinOnly": "僅內建道路",
   "AP.Previous": "上一個",
   "AP.Next": "下一個",
